@@ -13,6 +13,7 @@ import re
 import socket
 import subprocess
 import os
+import time
 
 TAG = re.compile(rb"DIAGADR(10|62|63)")
 
@@ -54,39 +55,27 @@ def broadcast(local: str, timeout: float = 1.8) -> tuple[list[str], list[str]]:
     heads: list[str] = []
     seen: set[str] = set()
     try:
-        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
-        try:
-            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        except OSError:
-            pass
-        s.bind((local, 0))
-        s.settimeout(timeout)
-        s.sendto(b"\x00\x00\x00\x00\x00\x11", ("169.254.255.255", 6811))
-        while True:
-            try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+            s.bind((local, 0))
+            s.settimeout(timeout)
+            s.sendto(b"\x00\x00\x00\x00\x00\x11", ("169.254.255.255", 6811))
+            deadline = time.monotonic() + timeout
+            while (remaining := deadline - time.monotonic()) > 0:
+                s.settimeout(remaining)
                 data, addr = s.recvfrom(4096)
-            except socket.timeout:
-                break
-            except OSError:
-                break
-            ip = addr[0]
-            if len(data) < 6 or data[4] != 0 or data[5] != 0x11:
-                continue
-            if not _usable(ip) or ip == local or ip in seen:
-                continue
-            m = TAG.search(data[6:])
-            if not m:
-                continue
-            seen.add(ip)
-            (gateways if m.group(1) == b"10" else heads).append(ip)
+                ip = addr[0]
+                if len(data) < 6 or data[4] != 0 or data[5] != 0x11:
+                    continue
+                if not _usable(ip) or ip == local or ip in seen:
+                    continue
+                m = TAG.search(data[6:])
+                if not m:
+                    continue
+                seen.add(ip)
+                (gateways if m.group(1) == b"10" else heads).append(ip)
     except OSError:
         pass
-    finally:
-        try:
-            s.close()
-        except Exception:
-            pass
     return gateways, heads
 
 

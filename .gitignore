@@ -6,3 +6,5 @@ fsc-keys/
 *.fsc
 owner_key.json
 third_party/**/__pycache__/
+/build/
+/dist/TunedByWali-NBT-Toolbox*

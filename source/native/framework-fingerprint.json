@@ -2,11 +2,13 @@
  "format": 2,
  "reference": "NBTevo_N18032I",
  "plugins": [
+  "libBEAMer.so",
   "libBoostDeck.so",
   "libBootmod3Suite.so",
   "libEngineCodes.so",
   "libHudTest.so",
   "libMhdMaps.so",
+  "libRoadJet.so",
   "libShiftDeck.so",
   "libXDriveControl.so"
  ],

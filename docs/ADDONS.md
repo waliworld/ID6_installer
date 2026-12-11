@@ -17,7 +17,7 @@ on-device first and recording a removal marker. **No third-party binaries ship i
 3. **prerequisite check** — run the add-on's `verify` (e.g. Android Auto's state file must
    exist before the tile or iDrive Plus installs); refuse if missing.
 4. remount the HU filesystem read-write,
-5. back up each `backup_paths` entry to `/var/opt/tbw-addons/<id>.<timestamp>/`,
+5. back up existing `backup_paths` entries to a new directory under `/var/opt/tbw-addons/`,
 6. upload the kit (whole folder, or listed files),
 7. run the add-on's verified `steps`,
 8. write an install marker. Any failed step stops and points at the backup.
@@ -25,9 +25,9 @@ on-device first and recording a removal marker. **No third-party binaries ship i
 Each add-on declares `platform` (`nbt_evo` / `entrynav2`), and dependent add-ons declare a
 `verify` command + `verify_hint`. Both guards run before anything is written.
 
-`addon-remove` runs the add-on's `remove_steps` (restoring hooked files); `addon-status`
-reports installed/not. In the wizard: **Add-ons → Show available add-ons**, then Install /
-Remove / Status per card (enabled once SSH is on).
+`addon-remove` checks the connected platform and install marker before running the removal
+steps. For an installation that saves its removal kit, keep the kit in its backup directory.
+In the wizard, identify the head unit over SSH and select **Add-ons → Show available add-ons**.
 
 ## The add-ons
 
@@ -42,23 +42,23 @@ Remove / Status per card (enabled once SSH is on).
 
 ### ID6Apps packages (vendored in `packages/`)
 
-Upstream publishes the compiled payloads, so these need no external download — unzip the package
-from `packages/` and point the card's **Kit folder** at the unzipped folder. All are NBT Evo and
-require a matched firmware profile (**N18092I / P18362I**, see `source/docs/COMPATIBILITY.md`);
-they install into `/var/opt/hmi/data/ID5/Plugins/` with the target app folders backed up first.
+For the bundled payloads, use **Apps → Load app list** and select the individual apps.
+Installation requires a [matched firmware and framework profile](../source/docs/COMPATIBILITY.md).
+The installer stages and verifies the selection before publishing it to
+`/var/opt/hmi/data/ID5/Plugins/`. Replaced or removed folders are kept in the backup directory
+reported by the toolbox.
 
-| id | Apps installed | Notes |
+| Archive | Apps | Notes |
 |---|---|---|
-| `apps-dashboard` | BoostDeck, ShiftDeck, MhdMaps, EngineCodes | the core gauge/diagnostic set |
-| `apps-hud-gauges` | HudTest | targets the reference 340i factory HUD |
-| `apps-bootmod3` | Bootmod3Suite | beta; burble presets still need HSFZ |
-| `apps-xdrive` | XDriveControl | experimental; DSC-dependent, needs HSFZ |
-| `apps-road-jet` | RoadJet | needs 1280 × 480 |
-| `apps-beamer` | BEAMer | needs 1280 × 480 |
+| `dashboard.zip` | BoostDeck, ShiftDeck, MhdMaps, EngineCodes | the core gauge/diagnostic set |
+| `hud-gauges.zip` | HudTest | targets the reference 340i factory HUD |
+| `bootmod3.zip` | Bootmod3Suite | beta; burble presets still need HSFZ |
+| `xdrive.zip` | XDriveControl | experimental; DSC-dependent, needs HSFZ |
+| `road-jet.zip` | RoadJet | needs 1280 × 480 |
+| `beamer.zip` | BEAMer | needs 1280 × 480 |
 
-These install the package's **baked layout**, so the display must match (that's why Road Jet and
-BEAMer are 1280 × 480 only). Upstream's own v0.7.1 installer generates layouts per display; use it
-if you need a size the package doesn't ship.
+The toolbox scales supported layouts to the head unit's display. Road Jet and BEAMer use a
+fixed 1280 × 480 layout. Restart iDrive while parked after the installer reports success.
 
 **Android Auto (NBT-AAD) is the foundation** on NBT Evo — the tile and iDrive Plus both require
 it (the installer checks `/opt/aa/nbt-aad` is present first). Install `nbt-aad` first. EntryNav2

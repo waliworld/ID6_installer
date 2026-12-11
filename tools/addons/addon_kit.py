@@ -25,6 +25,8 @@ is unreachable. Nothing is written without a complete kit and a reachable unit.
 from __future__ import annotations
 import argparse
 import json
+import re
+import secrets
 import shlex
 import subprocess
 import sys
@@ -73,36 +75,45 @@ def _put(head, key, local: Path, remote: str, timeout=240) -> int:
 
 
 def _upload_tree(head, key, kit: Path, dest: str) -> tuple[bool, str]:
-    """Upload a whole kit folder to dest/<kit.name>, creating dirs, via _put."""
-    base = f"{dest}/{kit.name}"
-    _ssh(head, key, f"rm -rf {shlex.quote(dest)} && mkdir -p {shlex.quote(base)}")
+    """Upload a whole kit folder to dest/payload, creating dirs, via _put."""
+    base = f"{dest}/payload"
+    if _ssh(head, key, f"mkdir {shlex.quote(base)}")[0] != 0:
+        return False, kit.name
     for p in sorted(kit.rglob("*")):
         rel = p.relative_to(kit).as_posix()
         rpath = f"{base}/{rel}"
+        if p.is_symlink():
+            return False, rel
         if p.is_dir():
-            _ssh(head, key, f"mkdir -p {shlex.quote(rpath)}")
+            if _ssh(head, key, f"mkdir -p {shlex.quote(rpath)}")[0] != 0:
+                return False, rel
         else:
             parent = rpath.rsplit("/", 1)[0]
-            _ssh(head, key, f"mkdir -p {shlex.quote(parent)}")
-            if _put(head, key, p, rpath) != 0:
+            if (not p.is_file() or _ssh(head, key, f"mkdir -p {shlex.quote(parent)}")[0] != 0
+                    or _put(head, key, p, rpath) != 0):
                 return False, rel
     return True, base
 
 
 def _reach(head, key) -> bool:
-    return _ssh(head, key, "echo ok")[1] == "ok"
+    if not head:
+        return False
+    rc, out, _ = _ssh(head, key, "echo ok")
+    return rc == 0 and out == "ok"
 
 
 def _hu_platform(head, key) -> tuple[str, str]:
     """Identify the CONNECTED unit from the car itself, so an add-on can't be
     installed to the wrong head unit. Returns (platform, firmware_string)."""
-    fw = _ssh(head, key, "cat /opt/sys/etc/nbt_version.txt 2>/dev/null")[1]
-    if not fw:
-        fw = _ssh(head, key, "uname -a")[1]
+    rc, fw, _ = _ssh(head, key, "cat /opt/sys/etc/nbt_version.txt 2>/dev/null")
+    if rc != 0 or not fw:
+        rc, fw, _ = _ssh(head, key, "uname -a")
+        if rc != 0:
+            return "unknown", ""
     f = (fw or "").upper()
     if "NBTEVO_" in f or "NBT EVO" in f:
         return "nbt_evo", fw
-    if "ENTRYEVO" in f or "ENTRYNAV" in f or "HU_ENTRY" in f or "ENTRY" in f:
+    if "ENTRYEVO" in f or "ENTRYNAV" in f or "HU_ENTRY" in f:
         return "entrynav2", fw
     return "unknown", fw
 
@@ -128,8 +139,10 @@ def do_status(a) -> dict:
     if not _reach(a.head, a.key):
         return {"Ok": False, "Result": f"Could not reach root@{a.head}. Enable SSH first."}
     rc, out, _ = _ssh(a.head, a.key, f"cat {MARK_DIR}/{shlex.quote(a.id)}.installed 2>/dev/null")
-    installed = bool(out)
-    return {"Ok": True, "Installed": installed,
+    if rc not in (0, 1):
+        return {"Ok": False, "Result": f"Could not read the install marker for {a.id}."}
+    installed = rc == 0 and bool(out)
+    return {"Ok": True, "Installed": installed, "Backup": out if installed else None,
             "Result": f"{m.get('name', a.id)}: " + ("installed" if installed else "not installed")
             + (f" (backup: {out})" if out else "")}
 
@@ -150,7 +163,7 @@ def do_install(a) -> dict:
     if not kit or not kit.is_dir():
         return {"Ok": False, "Result": f"Stage this add-on's release into a kit folder and pass --kit. "
                                         f"Expected files: {', '.join(files) or '(see addons.json source)'}"}
-    missing = [f for f in files if not (kit / f).exists()]
+    missing = [f for f in files if not (kit / f).exists() or (kit / f).is_symlink()]
     if missing:
         return {"Ok": False, "Result": f"Kit is incomplete; missing: {', '.join(missing)}. "
                                         f"Download them from {m.get('source','the project release')}."}
@@ -161,15 +174,10 @@ def do_install(a) -> dict:
     # HARD GUARD: never install an add-on to the wrong head unit.
     want = m.get("platform", "nbt_evo")
     detected, fw = _hu_platform(a.head, a.key)
-    if want == "nbt_evo" and detected != "nbt_evo":
+    if detected != want:
         return {"Ok": False, "Platform": detected, "Blocked": True,
-                "Result": f"Refusing to install '{m.get('name', a.id)}': it is for NBT Evo, but the "
-                          f"connected unit did not identify as NBT Evo (detected: {detected}; firmware: "
-                          f"{fw or 'unknown'}). Nothing was written."}
-    if want == "entrynav2" and detected == "nbt_evo":
-        return {"Ok": False, "Platform": detected, "Blocked": True,
-                "Result": f"Refusing to install '{m.get('name', a.id)}': it is for EntryNav2, but the "
-                          f"connected unit is an NBT Evo. Nothing was written."}
+                "Result": f"{m.get('name', a.id)} requires {want}. The connected unit was identified "
+                          f"as {detected} ({fw or 'unknown firmware'})."}
 
     # Prerequisite check (e.g. Android Auto base must be present for the tile).
     if m.get("verify"):
@@ -185,15 +193,19 @@ def do_install(a) -> dict:
         warnings.append(f"Requires '{req}'.")
 
     # 1) workspace + backup
-    stage = f"/tmp/tbw-{a.id}"
+    operation = f"{a.id}.{secrets.token_hex(8)}"
+    bdir = f"{MARK_DIR}/{operation}"
+    needs_stage_for_removal = any("{stage}" in step for step in m.get("remove_steps", []))
+    stage = f"{bdir}/kit" if needs_stage_for_removal else f"/tmp/tbw-{operation}"
     _ssh(a.head, a.key, m.get("remount", "mount -o remount rw /net/hu-omap/fs/sda0 2>/dev/null; true"))
-    rc, bdir, _ = _ssh(a.head, a.key,
-        f"mkdir -p {MARK_DIR} {stage} && d={MARK_DIR}/{shlex.quote(a.id)}.$(date +%Y%m%d-%H%M%S) && mkdir -p \"$d\" && echo \"$d\"")
-    if rc != 0 or not bdir:
+    rc, _, _ = _ssh(a.head, a.key, f"mkdir -p {MARK_DIR} && mkdir {bdir} && mkdir {stage}")
+    if rc != 0:
         return {"Ok": False, "Result": "Could not create an on-device workspace/backup; aborted before writing."}
-    bdir = bdir.splitlines()[-1]
     for p in m.get("backup_paths", []):
-        _ssh(a.head, a.key, f"cp -a {shlex.quote(p)} {shlex.quote(bdir)}/ 2>/dev/null || true")
+        path = shlex.quote(p)
+        rc, _, _ = _ssh(a.head, a.key, f"if [ -e {path} ] || [ -L {path} ]; then cp -a {path} {bdir}/; fi")
+        if rc != 0:
+            return {"Ok": False, "Backup": bdir, "Result": f"Could not back up {p}. Installation stopped."}
 
     # 2) push the kit over the SSH shell (no scp needed on the HU)
     if m.get("upload") == "dir":
@@ -209,7 +221,7 @@ def do_install(a) -> dict:
     # 3) run verified install steps
     ok, log = True, []
     for raw in m["steps"]:
-        remote = raw.format(stage=stage, backup=bdir)
+        remote = raw.format(stage=shlex.quote(stage), backup=shlex.quote(bdir))
         rc, out, err = _ssh(a.head, a.key, remote, timeout=60)
         log.append(f"$ {remote}\n{out or err}".strip())
         if rc != 0:
@@ -219,7 +231,7 @@ def do_install(a) -> dict:
 
     # 4) record install marker
     if ok:
-        _ssh(a.head, a.key, f"printf %s {shlex.quote(bdir)} > {MARK_DIR}/{shlex.quote(a.id)}.installed")
+        ok = _ssh(a.head, a.key, f"printf %s {shlex.quote(bdir)} > {MARK_DIR}/{shlex.quote(a.id)}.installed")[0] == 0
 
     return {"Ok": ok, "Backup": bdir, "Warnings": warnings,
             "Result": (f"{m.get('name', a.id)} installed. Restart iDrive (hold power ~30s) and verify on the car."
@@ -234,15 +246,32 @@ def do_remove(a) -> dict:
         return {"Ok": False, "Result": f"Unknown add-on '{a.id}'."}
     if not _reach(a.head, a.key):
         return {"Ok": False, "Result": f"Could not reach root@{a.head}. Enable SSH first."}
+    detected, _ = _hu_platform(a.head, a.key)
+    if detected != m.get("platform", "nbt_evo"):
+        return {"Ok": False, "Blocked": True, "Result": f"Removal blocked on platform {detected}."}
+    steps = m.get("remove_steps", [])
+    status = do_status(a)
+    if not steps or not status.get("Installed"):
+        return {"Ok": False, "Result": f"No recorded installation with removal steps for {a.id}."}
+    stage = ""
+    if any("{stage}" in step for step in steps):
+        backup = status["Backup"]
+        if not re.fullmatch(re.escape(f"{MARK_DIR}/{a.id}.") + r"[0-9a-f]{16}", backup):
+            return {"Ok": False, "Backup": backup,
+                    "Result": "This installation predates persistent removal kits. Use the add-on's removal instructions."}
+        stage = f"{backup}/kit/payload"
+        if _ssh(a.head, a.key, f"test -d {shlex.quote(stage)}")[0] != 0:
+            return {"Ok": False, "Backup": backup, "Result": "The saved removal kit is missing."}
     _ssh(a.head, a.key, m.get("remount", "mount -o remount rw /net/hu-omap/fs/sda0 2>/dev/null; true"))
     ok, log = True, []
-    for raw in m.get("remove_steps", []):
-        rc, out, err = _ssh(a.head, a.key, raw.format(mark=MARK_DIR), timeout=60)
+    for raw in steps:
+        rc, out, err = _ssh(a.head, a.key, raw.format(mark=MARK_DIR, stage=stage), timeout=60)
         log.append(f"$ {raw}\n{out or err}".strip())
         if rc != 0:
             ok = False
             break
-    _ssh(a.head, a.key, f"rm -f {MARK_DIR}/{shlex.quote(a.id)}.installed")
+    if ok:
+        ok = _ssh(a.head, a.key, f"rm -f {MARK_DIR}/{shlex.quote(a.id)}.installed")[0] == 0
     return {"Ok": ok, "Result": (f"{m.get('name', a.id)} removed; restart iDrive to finish."
                                   if ok else "Remove step failed; see Log."),
             "Log": log}

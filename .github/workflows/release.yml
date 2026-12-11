@@ -12,7 +12,7 @@ on:
     tags: ["v*"]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -25,7 +25,7 @@ jobs:
             asset: TunedByWali-NBT-Toolbox-windows-x64.exe
           - os: macos-latest
             out: TunedByWali-NBT-Toolbox
-            asset: TunedByWali-NBT-Toolbox-macos
+            asset: TunedByWali-NBT-Toolbox-macos.zip
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -37,19 +37,14 @@ jobs:
       - name: Build
         run: pyinstaller --noconfirm packaging/toolbox.spec
       - name: Smoke test (it starts and serves)
-        shell: bash
-        run: |
-          "dist/${{ matrix.out }}" --no-browser --port 8799 &
-          PID=$!
-          sleep 8
-          code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8799/ || echo 000)
-          curl -s -X POST http://127.0.0.1:8799/quit -d '{}' || true
-          kill $PID 2>/dev/null || true
-          echo "HTTP $code"
-          test "$code" = "200"
-      - name: Name the artifact
+        run: python tests/smoke_app.py "dist/${{ matrix.out }}"
+      - name: Name the Windows executable
+        if: runner.os == 'Windows'
         shell: bash
         run: cp "dist/${{ matrix.out }}" "${{ matrix.asset }}"
+      - name: Archive the macOS executable with its permissions
+        if: runner.os == 'macOS'
+        run: zip -j "${{ matrix.asset }}" "dist/${{ matrix.out }}"
       - name: Upload downloadable artifact
         uses: actions/upload-artifact@v4
         with:
@@ -59,6 +54,8 @@ jobs:
   release:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     if: startsWith(github.ref, 'refs/tags/')
     steps:
       - uses: actions/download-artifact@v4
@@ -70,5 +67,5 @@ jobs:
           body: |
             Double-click programs for the TunedByWali NBT Evo Toolbox — no Python needed.
             - Windows: download the `.exe`, double-click, allow it past SmartScreen (unsigned).
-            - macOS: download, right-click → Open the first time (unsigned).
+            - macOS: download and unzip the archive, then right-click the executable → Open (unsigned).
             OpenSSH (built into Windows 10/11 and macOS) is the only requirement.

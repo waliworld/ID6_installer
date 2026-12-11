@@ -15,6 +15,7 @@ to the bundle; otherwise next to this script.
 from __future__ import annotations
 import argparse
 import json
+import secrets
 import sys
 import threading
 import webbrowser
@@ -38,11 +39,22 @@ for sub in ("addons", "coding", "apps"):
     sys.path.insert(0, str(TOOLS / sub))
 import toolbox  # noqa: E402  (the shared OPS live here)
 
-_shutdown = threading.Event()
+MAX_REQUEST_BYTES = 64 * 1024
+
+
+class LocalServer(ThreadingHTTPServer):
+    def __init__(self, port):
+        super().__init__(("127.0.0.1", port), Handler)
+        self.host = f"127.0.0.1:{self.server_port}"
+        self.origin = f"http://{self.host}"
+        self.prefix = f"/{secrets.token_hex(24)}/"
+        self.operations = threading.Lock()
+        self.closing = threading.Event()
 
 
 class Handler(BaseHTTPRequestHandler):
     server_version = "TBW-Toolbox"
+    timeout = 6
 
     def log_message(self, *_a):           # keep the console quiet
         pass
@@ -52,6 +64,13 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Content-Security-Policy",
+                         "default-src 'none'; script-src 'unsafe-inline'; "
+                         "style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; "
+                         "frame-ancestors 'none'; form-action 'none'")
         self.end_headers()
         try:
             self.wfile.write(body)
@@ -59,36 +78,73 @@ class Handler(BaseHTTPRequestHandler):
             pass
 
     def do_GET(self):
-        if self.path in ("/", "/index.html"):
+        if self.headers.get("Host") != self.server.host:
+            self._reply(403, "Invalid host.")
+        elif self.path == self.server.prefix:
             try:
-                self._send(200, INDEX.read_bytes(), "text/html; charset=utf-8")
+                page = INDEX.read_bytes().replace(b'<html lang="en">', b'<html lang="en" data-backend="python">')
+                self._send(200, page, "text/html; charset=utf-8")
             except OSError:
                 self._send(500, b"index.html not found next to the app", "text/plain")
         else:
-            self._send(404, b"not found", "text/plain")
+            self._reply(404, "Not found.")
+
+    def _reply(self, code, message):
+        self._send(code, json.dumps({"Ok": False, "Result": message}).encode(), "application/json")
 
     def do_POST(self):
-        op = self.path.strip("/")
-        length = int(self.headers.get("Content-Length") or 0)
-        raw = self.rfile.read(length) if length else b""
-        try:
-            body = json.loads(raw.decode() or "{}")
-        except ValueError:
-            body = {}
-        if op == "quit":
-            self._send(200, b'{"Result":"Toolbox closed. You can close this tab."}',
-                       "application/json")
-            _shutdown.set()
+        if (self.headers.get("Host") != self.server.host
+                or self.headers.get("Origin") != self.server.origin):
+            self._reply(403, "Invalid local app request.")
             return
-        fn = getattr(toolbox, "OPS", {}).get(op)
+        if not self.path.startswith(self.server.prefix):
+            self._reply(404, "Not found.")
+            return
+        op = self.path.removeprefix(self.server.prefix)
+        fn = toolbox.OPS.get(op)
         if fn is None:
-            self._send(404, b'{"Result":"unknown operation"}', "application/json")
+            self._reply(404, "Unknown operation.")
+            return
+        if self.headers.get_content_type() != "application/json":
+            self._reply(415, "Expected application/json.")
             return
         try:
-            result = fn(body)
-        except Exception as e:  # never crash the server on a handler error
-            result = {"Ok": False, "Result": f"backend error: {e}"}
-        self._send(200, json.dumps(result).encode(), "application/json")
+            length = int(self.headers.get("Content-Length", ""))
+            if length <= 0 or len(self.headers.get_all("Content-Length", [])) != 1 or self.headers.get("Transfer-Encoding"):
+                raise ValueError
+        except ValueError:
+            self._reply(400, "Invalid Content-Length.")
+            return
+        if length > MAX_REQUEST_BYTES:
+            self._reply(413, "Request too large.")
+            return
+        try:
+            raw = self.rfile.read(length)
+            body = json.loads(raw)
+            if len(raw) != length or not isinstance(body, dict):
+                raise ValueError
+        except (ValueError, RecursionError):
+            self._reply(400, "Expected a JSON object.")
+            return
+        except TimeoutError:
+            self._reply(408, "Request timed out.")
+            return
+        if not self.server.operations.acquire(blocking=False):
+            self._reply(409, "Another operation is running.")
+            return
+        try:
+            if self.server.closing.is_set():
+                self._reply(409, "Toolbox is closing.")
+                return
+            if op == "quit":
+                self.server.closing.set()
+            result = json.dumps(fn(body)).encode()
+        except Exception as e:  # operation errors are reported to the wizard
+            self._reply(200, f"Backend error: {e}")
+        else:
+            self._send(200, result, "application/json")
+        finally:
+            self.server.operations.release()
 
 
 def main() -> int:
@@ -102,21 +158,29 @@ def main() -> int:
               "source/ and tools/ folders.", file=sys.stderr)
         return 1
 
-    httpd = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
-    url = f"http://127.0.0.1:{httpd.server_address[1]}/"
-    print("TunedByWali NBT Evo Toolbox is running.")
-    print(f"  Open: {url}")
-    print("  Close this window (or press Ctrl+C) to stop.")
-    if not args.no_browser:
-        threading.Timer(0.6, lambda: webbrowser.open(url)).start()
-
-    server_thread = threading.Thread(target=httpd.serve_forever, daemon=True)
-    server_thread.start()
     try:
-        _shutdown.wait()
-    except KeyboardInterrupt:
-        pass
-    httpd.shutdown()
+        httpd = LocalServer(args.port)
+    except (OSError, OverflowError) as e:
+        print(f"Could not start the toolbox: {e}", file=sys.stderr)
+        return 1
+    with httpd:
+        url = httpd.origin + httpd.prefix
+        print("TunedByWali NBT Evo Toolbox is running.")
+        print(f"  Open: {url}", flush=True)
+        print("  Close this window (or press Ctrl+C) to stop.", flush=True)
+        server_thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        server_thread.start()
+        if not args.no_browser:
+            threading.Thread(target=webbrowser.open, args=(url,), daemon=True).start()
+        try:
+            httpd.closing.wait()
+        except KeyboardInterrupt:
+            pass
+        httpd.shutdown()
+        # Finish sending the quit response before the daemon request thread exits.
+        if httpd.closing.is_set():
+            with httpd.operations:
+                pass
     return 0
 
 

@@ -74,6 +74,7 @@ def inspect(body: dict) -> dict:
         return {"Result": "Identify backend unavailable."}
     c = app_installer.compat(body)
     return {
+        "Connected": c.get("Connected", False),
         "Version": c.get("Firmware"),
         "Display": c.get("Display"),
         "Ready": bool(c.get("Ok")),
@@ -102,16 +103,7 @@ def _py(script: Path, args: list[str], timeout: int):
 # ----------------------------------------------------------------- selfcheck
 def _enet_link() -> str | None:
     """Best-effort: find a 169.254.x.x link-local address (the ENET link)."""
-    try:
-        if os.name == "nt":
-            out = subprocess.run(["ipconfig"], capture_output=True, text=True, timeout=8).stdout
-        else:
-            cmd = ["ip", "-4", "addr"] if shutil.which("ip") else ["ifconfig"]
-            out = subprocess.run(cmd, capture_output=True, text=True, timeout=8).stdout
-    except (OSError, subprocess.SubprocessError):
-        return None
-    m = re.search(r"169\.254\.\d{1,3}\.\d{1,3}", out or "")
-    return m.group(0) if m else None
+    return next(iter(enet.local_link_addrs()), None) if enet is not None else None
 
 
 def selfcheck(_body: dict) -> dict:
@@ -140,7 +132,7 @@ def selfcheck(_body: dict) -> dict:
     # Offline flasher self-test: proves the unlock engine + key + blobs are intact.
     if FLASHER.exists():
         rc, out, err = _py(FLASHER, ["--selftest"], timeout=30)
-        passed = "ALL PASS" in (out + err)
+        passed = rc == 0 and "ALL PASS" in (out + err)
         checks["flasher_selftest"] = passed
         if not passed:
             warn.append("SSH flasher self-test did not pass - do not attempt to enable SSH.")
@@ -158,7 +150,7 @@ def unlock(body: dict) -> dict:
     if body.get("selftest"):
         rc, out, err = _py(FLASHER, ["--selftest"], timeout=30)
         text = (out + err).strip()
-        return {"Pass": "ALL PASS" in text, "Result": text[-800:] or "self-test produced no output"}
+        return {"Pass": rc == 0 and "ALL PASS" in text, "Result": text[-800:] or "self-test produced no output"}
 
     args: list[str] = []
     if body.get("commit"):
@@ -180,7 +172,7 @@ def unlock(body: dict) -> dict:
                           "without a version check."}
     verdict = ssh_gate.check("nbt_optdebug", firmware=firmware, line=line,
                              platform=(body.get("Platform") or None))
-    if not verdict["Allowed"] and not body.get("force"):
+    if not verdict["Allowed"]:
         return {"Ok": False, "Blocked": True, "Gate": verdict, "Code": verdict["Code"],
                 "Result": "REFUSED BY PRE-FLIGHT GATE - nothing transmitted, HU untouched.\n\n"
                           + verdict["Reason"] + "\n\n-> " + verdict["NextStep"]}
@@ -188,8 +180,6 @@ def unlock(body: dict) -> dict:
         args += ["--firmware", firmware]
     if line:
         args += ["--line", line]
-    if body.get("force"):
-        args += ["--force-unsupported"]
     # ----------------------------------------------------------------------
 
     if gateway:

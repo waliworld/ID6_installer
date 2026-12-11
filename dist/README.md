@@ -41,7 +41,7 @@ git push origin v0.4.0
 That fires `.github/workflows/release.yml`, which runs `pyinstaller packaging/toolbox.spec` on
 Windows and macOS runners and publishes a GitHub Release with:
 - `TunedByWali-NBT-Toolbox-windows-x64.exe`
-- `TunedByWali-NBT-Toolbox-macos`
+- `TunedByWali-NBT-Toolbox-macos.zip` (extract before running)
 
 Those bundle Python + the UI + backend + `packages/` + the toolkit, so end users need no Python —
 just download, double-click (allow past the unsigned-app warning the first time).

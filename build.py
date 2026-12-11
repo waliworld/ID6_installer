@@ -11,10 +11,11 @@ runs on the target OS (build the Windows .exe on Windows, the Mac app on macOS);
 CI (.github/workflows/release.yml) does this automatically on a version tag.
 """
 from __future__ import annotations
+import argparse
 import os
-import shutil
 import subprocess
 import sys
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -24,48 +25,45 @@ DIST = ROOT / "dist"
 
 # What the running app needs on disk (the Go sources are not used by app.py).
 INCLUDE = [
-    "app.py", "source/index.html", "tools", "packages", "third_party",
+    "app.py", "source/index.html", "source/docs/COMPATIBILITY.md", "tools", "packages", "third_party",
     "Start Toolbox (Windows).bat", "Start Toolbox (Mac).command",
     "HOW_TO_RUN.md", "README.md", "NOTICES.md", "Quick Start.md", "docs",
 ]
-PRUNE_SUFFIXES = (".go",)
-PRUNE_NAMES = {"__pycache__", "go.mod", "go.sum"}
+PRUNE_NAMES = {".git", ".venv", "__pycache__", "go.mod", "go.sum", "fsc-keys", "owner_key.json"}
+PRUNE_SUFFIXES = {".go", ".pyc", ".fsc", ".pem", ".key"}
 
 
-def _stage(dst: Path) -> None:
-    if dst.exists():
-        shutil.rmtree(dst)
-    dst.mkdir(parents=True)
-    for rel in INCLUDE:
-        src = ROOT / rel
-        if not src.exists():
-            continue
-        target = dst / rel
+def packaged_files(entries):
+    for entry in entries:
+        src = ROOT / entry
+        if src.is_symlink():
+            raise FileNotFoundError(f"Package input must be a local file or directory: {src}")
         if src.is_dir():
-            shutil.copytree(src, target)
+            for directory, dirs, files in os.walk(src):
+                folder = Path(directory)
+                dirs[:] = sorted(name for name in dirs
+                                 if name not in PRUNE_NAMES and not (folder / name).is_symlink())
+                for name in sorted(files):
+                    path = folder / name
+                    if name not in PRUNE_NAMES and path.suffix.lower() not in PRUNE_SUFFIXES and not path.is_symlink():
+                        yield path
         else:
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src, target)
-    # prune files the app doesn't need
-    for p in list(dst.rglob("*")):
-        if p.name in PRUNE_NAMES or (p.is_file() and p.suffix in PRUNE_SUFFIXES):
-            shutil.rmtree(p, ignore_errors=True) if p.is_dir() else p.unlink(missing_ok=True)
-    for pyc in dst.rglob("*.pyc"):
-        pyc.unlink(missing_ok=True)
+            if not src.is_file():
+                raise FileNotFoundError(f"Missing required package input: {src}")
+            yield src
 
 
 def portable() -> Path:
     DIST.mkdir(exist_ok=True)
-    stage = DIST / f"TBW-NBT-Toolbox-{VERSION}"
-    _stage(stage)
     out = DIST / f"TBW-NBT-Toolbox-{VERSION}-portable.zip"
-    if out.exists():
-        out.unlink()
-    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-        for f in sorted(stage.rglob("*")):
-            if f.is_file():
-                z.write(f, f.relative_to(DIST))
-    shutil.rmtree(stage)
+    with tempfile.TemporaryDirectory(dir=DIST) as tmp:
+        work = Path(tmp)
+        prefix = Path(f"TBW-NBT-Toolbox-{VERSION}")
+        pending = work / out.name
+        with zipfile.ZipFile(pending, "w", zipfile.ZIP_DEFLATED) as z:
+            for f in packaged_files(INCLUDE):
+                z.write(f, prefix / f.relative_to(ROOT))
+        pending.replace(out)
     print(f"portable: {out} ({out.stat().st_size} bytes)")
     return out
 
@@ -77,7 +75,7 @@ def exe() -> int:
         print("PyInstaller is not installed. Run: python -m pip install pyinstaller",
               file=sys.stderr)
         return 2
-    rc = subprocess.call([sys.executable, "-m", "PyInstaller",
+    rc = subprocess.call([sys.executable, "-m", "PyInstaller", "--noconfirm",
                           str(ROOT / "packaging" / "toolbox.spec")], cwd=str(ROOT))
     if rc == 0:
         built = ROOT / "dist" / ("TunedByWali-NBT-Toolbox.exe" if os.name == "nt"
@@ -87,7 +85,9 @@ def exe() -> int:
 
 
 if __name__ == "__main__":
-    what = sys.argv[1] if len(sys.argv) > 1 else "portable"
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[1])
+    parser.add_argument("target", choices=("portable", "exe", "all"), nargs="?", default="portable")
+    what = parser.parse_args().target
     if what in ("portable", "all"):
         portable()
     if what in ("exe", "all"):

@@ -50,6 +50,9 @@ class TransportTest(unittest.TestCase):
             try:
                 conn, _ = server.accept()
                 with conn:
+                    # Keep the mock's fragmented replies from adding delayed-ACK
+                    # latency to the collector's polling interval.
+                    conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
                     conn.settimeout(3)
                     while True:
                         first = conn.recv(1)

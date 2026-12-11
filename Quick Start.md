@@ -5,8 +5,7 @@ One app, one procedure for BMW **NBT Evo (iDrive 5/6)** head units:
 **1 Connect → 2 Enable SSH → 3 Identify → 4 Install gauges → 5 Full-screen CarPlay → 6 Secure**
 
 > Runs on **NBT Evo `007.xxx`** units. **Do not** run the SSH step on a `001_05x` unit.
-> Gauges also need a supported HMI build (`NBTevo_N18092I / V20153I / Y24073J`) — the
-> Identify step checks this for you.
+> The Identify step checks the head unit against the [supported firmware and framework pairs](source/docs/COMPATIBILITY.md).
 
 ---
 
@@ -27,13 +26,13 @@ One app, one procedure for BMW **NBT Evo (iDrive 5/6)** head units:
    confirmation, type `UNLOCK`, then **Enable SSH**. Wait ~50 seconds for the reboot. Keep the
    cable connected.
 
-3. **Identify the unit.** Press **Identify**. You'll see the firmware, display, whether the
-   gauges are supported, and which **CarPlay** method your unit needs. If it shows a
-   fingerprint first, confirm the car and choose **Trust & identify**.
+3. **Identify the unit.** If you already have SSH access, you can start here once the
+   head-unit address is entered. The desktop toolbox uses an OpenSSH key or agent.
+   Press **Identify unit** to see the firmware, display and app eligibility.
 
-4. **Install the gauges.** Press **Install all three apps** (enabled only if your build is
-   supported). It keeps a backup of anything it replaces — **note the backup path** shown in
-   Status.
+4. **Install apps.** Under **Apps**, press **Load app list**, select the apps you want
+   and choose **Install selected**. Confirm the display if detection is unavailable.
+   Save the backup path shown in Status before restarting.
 
 5. **Full-screen CarPlay.** The toolbox shows what your firmware needs:
    - **Coding firmware (newer):** set it in your coding tool (E-Sys / BimmerCode) — no patch needed.
@@ -48,10 +47,9 @@ One app, one procedure for BMW **NBT Evo (iDrive 5/6)** head units:
 
 ## If something goes wrong
 
-- **SSH flash won't complete:** nothing partial is left — the stock config is intact. Re-read
-  the Status message to your TunedByWali contact.
-- **Unit won't boot after enabling SSH:** use **Close SSH (restore factory)** first; serial/eMMC
-  recovery is the last resort.
+- **SSH flash won't complete:** save the Status message and check whether iDrive responds
+  before attempting another write.
+- **Unit won't boot after enabling SSH:** start with the read-only scan in the Recovery panel.
 - **A gauge or CarPlay misbehaves:** re-enable SSH and restore the backup shown during install.
 - Install only on a vehicle **you own or are authorized to modify.**
 

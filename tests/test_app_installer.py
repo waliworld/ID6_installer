@@ -1,0 +1,138 @@
+"""Run installer failure paths against a temporary plugin directory."""
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "apps"))
+import app_installer as apps
+
+
+@unittest.skipUnless(os.name == "posix", "Exercises the remote POSIX shell locally")
+class AppInstallerTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.plugins = self.root / "Plugins"
+        self.plugins.mkdir()
+        self.backups = self.root / "PluginBackups"
+        self.env = os.environ.copy()
+        self.commands = []
+        self.body = {"Head": "test", "apps": ["BoostDeck", "ShiftDeck"]}
+        self.writes = []
+        for target, value in (
+            ("PLUGINS", str(self.plugins)),
+            ("BACKUPS", str(self.backups)),
+            ("ak._ssh", self.ssh),
+            ("ak._put", self.put),
+            ("ak._reach", lambda *_: True),
+            ("ak._hu_platform", lambda *_: ("nbt_evo", "NBTevo_N18032I")),
+        ):
+            self.enterContext(patch.object(apps.ak if target.startswith("ak.") else apps,
+                                           target.split(".")[-1], value))
+        for name in self.body["apps"]:
+            live = self.plugins / name
+            live.mkdir()
+            (live / "prior").write_text(name)
+
+    def ssh(self, _head, _key, command):
+        self.commands.append(command)
+        if command == apps.LM_SCREEN:
+            return 0, "resolution: x = 1280, y = 480", ""
+        for name, digest in zip((apps.APP_FW, apps.CORE_FW), apps.PROFILES["N18032I"]):
+            if command.startswith(f"sha256sum {name} "):
+                return 0, f"{digest}  {name}", ""
+        proc = subprocess.run(command, shell=True, text=True, capture_output=True,
+                              env=self.env, timeout=5)
+        return proc.returncode, proc.stdout.strip(), proc.stderr.strip()
+
+    def put(self, _head, _key, local, name):
+        self.writes.append(name)
+        shutil.copyfile(local, name)
+        return 0
+
+    def assert_old_apps(self):
+        for name in self.body["apps"]:
+            self.assertEqual((self.plugins / name / "prior").read_text(), name)
+
+    def fail_rename_from(self, filename):
+        tools = self.root / "bin"
+        tools.mkdir()
+        mv = tools / "mv"
+        mv.write_text('#!/bin/sh\nif [ "$1" = "$FAIL_FROM" ]; then exit 1; fi\n'
+                      f'exec "{shutil.which("mv")}" "$@"\n')
+        mv.chmod(0o755)
+        self.env["PATH"] = str(tools) + os.pathsep + self.env["PATH"]
+        self.env["FAIL_FROM"] = str(filename)
+
+    def test_compatibility_is_read_only(self):
+        self.assertTrue(apps.compat(self.body)["Ok"])
+        self.assertFalse(self.backups.exists())
+        self.assertFalse(self.writes)
+        self.assertFalse(any("touch " in cmd for cmd in self.commands))
+        self.assert_old_apps()
+
+    def test_install_preserves_worker_modes_and_backup(self):
+        self.body["apps"].append("BoostDeck")
+        result = apps.install(self.body)
+        self.assertTrue(result["Ok"], result)
+        self.assertEqual(result["Installed"], ["BoostDeck", "ShiftDeck"])
+        worker = self.plugins / "BoostDeck" / "boostdeck-collector-qnx"
+        self.assertEqual(worker.stat().st_mode & 0o777, 0o755)
+        self.assertEqual(worker.with_name("BoostDeck.xml").stat().st_mode & 0o777, 0o644)
+        self.assertEqual((Path(result["Backup"]) / "BoostDeck" / "prior").read_text(), "BoostDeck")
+        self.assertFalse(any("appreset" in cmd for cmd in self.commands))
+
+    def test_hash_failure_leaves_both_live_apps(self):
+        def corrupt(_head, _key, local, remote):
+            self.put(_head, _key, local, remote)
+            if local.name == "ShiftDeck.xml":
+                Path(remote).write_bytes(b"corrupted")
+            return 0
+
+        with patch.object(apps.ak, "_put", corrupt):
+            self.assertFalse(apps.install(self.body)["Ok"])
+        self.assert_old_apps()
+
+    def test_publication_failure_restores_both_apps(self):
+        with patch.object(apps.secrets, "token_hex", return_value="fixed"):
+            self.fail_rename_from(self.backups / "apps.fixed" / ".staged" / "ShiftDeck")
+            self.assertFalse(apps.install(self.body)["Ok"])
+        self.assert_old_apps()
+        self.assertFalse((self.backups / ".tbw-lock").exists())
+
+    def test_removal_failure_restores_already_moved_app(self):
+        self.fail_rename_from(self.plugins / "ShiftDeck")
+        self.assertFalse(apps.uninstall(self.body)["Ok"])
+        self.assert_old_apps()
+
+    def test_uninstall_retains_app_directories(self):
+        result = apps.uninstall(self.body)
+        self.assertTrue(result["Ok"], result)
+        self.assertEqual(result["Removed"], self.body["apps"])
+        for name in self.body["apps"]:
+            self.assertFalse((self.plugins / name).exists())
+            self.assertEqual((Path(result["Backup"]) / name / "prior").read_text(), name)
+
+    def test_rejects_invalid_selection_before_contacting_head(self):
+        self.body["apps"].append("Unknown")
+        self.assertFalse(apps.install(self.body)["Ok"])
+        self.assertFalse(self.commands)
+
+    def test_rejects_resolution_that_conflicts_with_detected_panel(self):
+        self.body["display"] = "800x480"
+        self.assertFalse(apps.install(self.body)["Ok"])
+        self.assertFalse(self.backups.exists())
+        self.assert_old_apps()
+
+    def test_existing_lock_blocks_removal(self):
+        lock = self.backups / ".tbw-lock"
+        lock.mkdir(parents=True)
+        self.assertFalse(apps.uninstall(self.body)["Ok"])
+        self.assertTrue(lock.is_dir())
+        self.assert_old_apps()

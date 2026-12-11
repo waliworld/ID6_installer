@@ -47,8 +47,8 @@ no separate payload is needed. All of them install through the guarded add-on in
 | `road-jet.zip` | Road Jet | requires a 1280 × 480 display |
 | `beamer.zip` | BEAMer | requires a 1280 × 480 display |
 
-Firmware eligibility is in [`source/docs/COMPATIBILITY.md`](source/docs/COMPATIBILITY.md)
-(installer-eligible: **N18092I**, **P18362I**). Identify checks the unit before anything installs.
+Identify checks the exact firmware, both framework hashes and the display. The eligible
+firmware/profile pairs are listed in the [dashboard compatibility table](source/docs/COMPATIBILITY.md).
 
 > Upstream's own desktop installer is now **v0.7.1 beta** (selectable menus + uninstall) and is
 > distributed as a release binary — its Go source is no longer published. This repo keeps its own
@@ -119,8 +119,10 @@ screen: it goes through the same flash-mode entry that failed. See
 **It's one program now — pure Python, no build step.** See [HOW_TO_RUN.md](HOW_TO_RUN.md).
 
 - **End users:** download the double-click program from the **Releases** page
-  (`…-windows-x64.exe` / `…-macos`) — no Python needed — and run it. The toolbox opens
-  in the browser.
+  (`…-windows-x64.exe` / `…-macos.zip`). Extract the macOS archive before running the executable.
+  The toolbox opens in the browser. For a head unit with SSH already available, enter its SSH
+  address and use **Identify unit**. The Python toolbox uses an OpenSSH key or agent, with an
+  optional identity-file path in the wizard.
 - **From source:** double-click `Start Toolbox (Windows).bat` / `Start Toolbox (Mac).command`,
   or run `python app.py`. The compiled app payloads are vendored in `packages/`, so there's no
   separate payload to obtain. OpenSSH (built into Windows 10/11 and macOS) is the only system

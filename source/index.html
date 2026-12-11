@@ -51,7 +51,7 @@ header{display:flex;align-items:center;gap:13px;padding:6px 2px 2px}
 
 section{padding:18px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);margin-top:14px}
 section[aria-disabled=true]{opacity:.45;pointer-events:none}
-section[data-poff]{display:none}
+[hidden],section[data-poff]{display:none!important}
 .eyebrow{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--brand-2);font-weight:700}
 
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:12px}
@@ -151,7 +151,7 @@ output{display:block;min-height:2.6rem;white-space:pre-wrap;overflow-wrap:anywhe
     <li>Car <strong>parked</strong>, ignition on, iDrive fully awake, and kept awake the whole time.</li>
     <li>A wired <strong>ENET (OBD-to-Ethernet) cable</strong> to this computer; adapter should show a <code>169.254.x.x</code> address.</li>
     <li>This runs on <strong>NBT Evo <code>007.xxx</code></strong> units. <strong>Do not</strong> run the SSH step on a <code>001_05x</code> unit.</li>
-    <li>Gauge install also needs a supported HMI build (<code>NBTevo_N18092I / V20153I / Y24073J</code>); the Identify step checks this.</li>
+    <li>App installation requires a supported firmware and matching framework hashes. Identify checks both.</li>
   </ul>
   <p class="hint">This is a parked preview. Verify gauges, map switching and CarPlay on the car before relying on them.</p>
 </details>
@@ -176,7 +176,7 @@ output{display:block;min-height:2.6rem;white-space:pre-wrap;overflow-wrap:anywhe
   <p class="sub">On NBT Evo, enabling SSH <em>is</em> flipping <code>OPT_DEBUG</code> (<code>STOP→RUN</code>) in <code>starter.cfg</code> — one mechanism: after a reboot <code>sshd</code>/<code>telnet</code>/<code>qconn</code> come up as root. Reverts in Step 6. <strong>EntryNav2 is a different unit</strong> — it roots another way (root password), so this step is NBT-Evo-only.</p>
   <div class="callout danger">
     <strong>This writes to a live partition and can disable the head unit if it's the wrong type.</strong>
-    Only run on an <strong>NBT Evo 007.xxx</strong> unit. If anything goes wrong, use <em>Close SSH / Restore factory</em> (Step 6) first; serial/eMMC is the last resort.
+    Only run on an <strong>NBT Evo 007.xxx</strong> unit. If the screen stays dark after an aborted flash, start with the read-only Recovery scan.
   </div>
   <div class="primary-row">
     <button type="button" id="selftest" class="secondary"><span class="spin"></span><span>Run offline self-test</span></button>
@@ -205,10 +205,12 @@ output{display:block;min-height:2.6rem;white-space:pre-wrap;overflow-wrap:anywhe
 <section id="sec3" aria-disabled="true">
   <span class="eyebrow">Step 3</span>
   <h2>Identify the unit</h2>
-  <p class="sub">Read-only. Confirms the firmware, display and framework match, lists installed apps, and decides which CarPlay method your unit needs. Enter the root password only if your SSH step set one (left blank for key/no-password units).</p>
+  <p class="sub">Read the firmware, display and framework hashes. If SSH is already available, you can start here after entering the connection details.</p>
+  <p id="ssh-key-help" class="hint" hidden>Use an SSH key or agent configured in OpenSSH. You can enter the path to an identity file below.</p>
   <div class="grid">
-    <label>Head unit root password <small>(blank if none)</small> <input id="Password" type="password" autocomplete="off"></label>
-    <label>iDrive version <small>(only if auto-detect fails)</small> <input id="Version" placeholder="NBTevo_N18092I" autocomplete="off"></label>
+    <label id="ssh-password">Head unit root password <small>(blank if none)</small> <input id="Password" type="password" autocomplete="off"></label>
+    <label id="ssh-version">iDrive version <small>(only if auto-detect fails)</small> <input id="Version" placeholder="NBTevo_N18092I" autocomplete="off"></label>
+    <label id="ssh-key" hidden>SSH identity file <small>(optional)</small> <input id="Key" autocomplete="off"></label>
   </div>
   <fieldset id="display-settings">
     <legend>Display resolution</legend>
@@ -246,6 +248,11 @@ output{display:block;min-height:2.6rem;white-space:pre-wrap;overflow-wrap:anywhe
 <section id="sec4" aria-disabled="true" data-platform="nbt_evo">
   <span class="eyebrow">Step 4</span>
   <h2>Apps</h2>
+  <div id="go-app-install" hidden>
+    <p class="sub">Install BoostDeck, ShiftDeck and MHD Maps after the compatibility check passes.</p>
+    <button type="button" id="install-bundled">Install all three apps</button>
+  </div>
+  <div id="python-app-install">
   <p class="sub">Every ID6Apps menu, installed from the packages bundled with this program — nothing to download. Pick what you want: layouts are generated for your display, existing copies are backed up, and every file is hash-verified before it goes live.</p>
   <div class="grid">
     <label>Display <select id="app-display"><option value="">Auto (detected)</option></select></label>
@@ -260,6 +267,7 @@ output{display:block;min-height:2.6rem;white-space:pre-wrap;overflow-wrap:anywhe
   </div>
   <div id="app-list"></div>
   <p class="hint">Needs a matched firmware profile (Identify checks it). Road Jet and BEAMer ship a 1280 × 480-only layout.</p>
+  </div>
 </section>
 
 <!-- 5 CARPLAY -->
@@ -349,41 +357,55 @@ output{display:block;min-height:2.6rem;white-space:pre-wrap;overflow-wrap:anywhe
 "use strict";
 const $=id=>document.getElementById(id);
 const fields=["Head","Gateway","Version"];
+const pythonBackend=document.documentElement.dataset.backend==="python";
+$("ssh-key").hidden=$("ssh-key-help").hidden=!pythonBackend;
+$("ssh-password").hidden=$("ssh-version").hidden=$("display-settings").hidden=pythonBackend;
+$("go-app-install").hidden=pythonBackend;
+$("python-app-install").hidden=!pythonBackend;
 let local="", detected=[], fingerprint="", busy=false;
 const state={sshOn:false, identified:false, ready:false, platform:"unknown", vin:"", gateOk:false};
 
 function setPill(k,t){const p=$("pill");p.dataset.k=k;p.textContent=t;}
 function stepState(id,s){$(id).dataset.state=s;}
 function phase(){
-  const haveIPs=$("Head").value.trim() && $("Gateway").value.trim();
-  $("sec2").setAttribute("aria-disabled", haveIPs?"false":"true");
-  $("sec3").setAttribute("aria-disabled", state.sshOn?"false":"true");
-  $("sec4").setAttribute("aria-disabled", state.ready?"false":"true");
-  $("sec5").setAttribute("aria-disabled", state.identified?"false":"true");
-  $("sec6").setAttribute("aria-disabled", state.sshOn?"false":"true");
-  $("sec-addons").setAttribute("aria-disabled", state.sshOn?"false":"true");
-  $("sec-coding").setAttribute("aria-disabled", state.sshOn?"false":"true");
+  const haveIPs=Boolean($("Head").value.trim() && $("Gateway").value.trim());
+  const canIdentify=pythonBackend?Boolean($("Head").value.trim()):haveIPs;
+  const canUseApps=state.ready || (pythonBackend && state.identified && state.platform==="nbt_evo");
+  for(const [id, allowed] of Object.entries({
+    sec2:haveIPs, sec3:canIdentify, sec4:canUseApps, sec5:state.identified,
+    sec6:state.sshOn, "sec-addons":state.identified, "sec-coding":state.identified
+  })){
+    $(id).setAttribute("aria-disabled", String(!allowed));
+    $(id).inert=busy || !allowed;
+  }
   stepState("st1", haveIPs?"done":"active");
   stepState("st2", state.sshOn?"done":(haveIPs?"active":""));
   stepState("st3", state.identified?"done":(state.sshOn?"active":""));
   stepState("st4", "");
   stepState("st5", "");
   stepState("st6", "");
-  if(state.identified){ stepState("st4", state.ready?"active":""); stepState("st5","active"); stepState("st6","active"); }
+  if(state.identified){ stepState("st4", canUseApps?"active":""); stepState("st5","active"); stepState("st6","active"); }
 }
 function controls(){
+  $("sec1").inert=busy;
   for(const id of ["find","selftest","inspect","recover","carplay","revert","quit","display-settings","apps-load","gate-check","hu-scan","hu-clear"]) if($(id)) $(id).disabled=busy;
   // The flash cannot be armed until the pre-flight gate has positively passed.
   $("unlock").disabled = busy || !state.gateOk || !($("riskack").checked && $("confirmunlock").value.trim().toUpperCase()==="UNLOCK");
-  $("apps-go").disabled = busy || !state.ready || !document.querySelector("#app-list input:checked");
+  const canChangeApps=$("app-op").value==="uninstall"
+    ? state.identified && state.platform==="nbt_evo" : state.ready;
+  $("apps-go").disabled = busy || !canChangeApps || !document.querySelector("#app-list input:checked");
+  $("install-bundled").disabled=busy || !state.ready;
   for(const id of ["find","selftest","unlock","inspect","apps-load","apps-go","carplay","revert","recover","quit"]){const b=$(id); if(b) b.dataset.busy=(busy&&!b.disabled)?"true":"false";}
   phase();
 }
-function resetFromIPs(){ state.sshOn=false; state.identified=false; state.ready=false; state.platform="unknown"; state.gateOk=false; applyPlatform();
+function resetFromIPs(){ state.sshOn=false; state.identified=false; state.ready=false; state.platform="unknown"; state.gateOk=false; state.vin=""; applyPlatform();
+  $("auth-vin").checked=false; $("code-vin").textContent="—";
+  $("riskack").checked=false; $("confirmunlock").value="";
   if($("gate-result")) $("gate-result").hidden=true;
   fingerprint=""; $("trust").hidden=true; $("Fingerprint").value=""; $("idcard").hidden=true;
   $("lock-recovery").hidden=true; $("inspect").querySelector("span:last-child").textContent="Identify unit"; controls(); }
 for(const f of fields) $(f).addEventListener("input",()=>{ if(f==="Head"||f==="Gateway"){local="";resetFromIPs();} controls(); });
+$("Key").addEventListener("input",resetFromIPs);
 $("riskack").addEventListener("change",controls);
 $("confirmunlock").addEventListener("input",controls);
 function displayChoice(){return document.querySelector('input[name="resolution"]:checked').value;}
@@ -398,11 +420,15 @@ function pick(){
 $("cars").addEventListener("change",pick);
 
 async function request(action,body={}){
+  if(busy) throw new Error("Wait for the current operation to finish.");
   busy=true;controls();
   try{
     const r=await fetch(action,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
     if(r.status===404) throw new Error("__NO_ENDPOINT__");
-    if(!r.ok) throw new Error("The local app did not respond. Make sure this window was opened by the toolbox.");
+    if(!r.ok){
+      const error=await r.json().catch(()=>null);
+      throw new Error(error?.Result || "The local toolbox could not process this request.");
+    }
     return await r.json();
   }finally{busy=false;controls();}
 }
@@ -463,7 +489,7 @@ $("unlock").onclick=async()=>{
     if(r.Blocked){ setPill("bad","Refused by gate"); $("status").textContent=r.Result; state.gateOk=false; controls(); return; }
     state.sshOn=r.Ok===true;
     setPill(state.sshOn?"ok":"bad", state.sshOn?"SSH enabled":"Flash did not complete");
-    $("status").textContent=r.Result||(state.sshOn?"SSH is up. Continue to Identify.":"Nothing was written; the existing config is intact.");
+    $("status").textContent=r.Result||(state.sshOn?"SSH is up. Continue to Identify.":"The flash did not report completion. Check the head unit before retrying.");
     if(r.Vin)$("status").textContent+="\nVIN: "+r.Vin;
   }catch(e){ if(e.message==="__NO_ENDPOINT__")return endpointMissing("Enable SSH"); setPill("bad","Error");$("status").textContent=e.message; }
   finally{controls();}
@@ -485,9 +511,13 @@ function applyPlatform(){
 function showCarplay(){ $("id-cp").textContent="coding bit CARPLAY_FULLSCREEN (+ FSC 0x0143 to activate)"; }
 
 async function vehicle(action){
-  if(!fields.slice(0,2).every(k=>$(k).value.trim())){setPill("warn","Missing IPs");$("status").textContent="Enter both ENET IPs.";return;}
+  const needsGateway=!pythonBackend || action!=="inspect";
+  if(!$("Head").value.trim() || (needsGateway && !$("Gateway").value.trim())){
+    setPill("warn","Missing IPs");$("status").textContent=needsGateway?"Enter both ENET IPs.":"Enter the head-unit IP.";return;
+  }
   const body={}; for(const n of fields)body[n]=$(n).value.trim();
   body.Local=local; body.Fingerprint=fingerprint; body.Password=$("Password").value; body.DisplayResolution=displayChoice();
+  if(pythonBackend) body.Key=$("Key").value.trim();
   if(body.DisplayResolution==="custom"){ const w=$("display-width"),h=$("display-height");
     if(!w.value||!h.value||!w.checkValidity()||!h.checkValidity()){setPill("warn","Check resolution");$("status").textContent="Enter width 800–1920 and height 480–720.";return;}
     body.DisplayResolution=w.value+"x"+h.value; }
@@ -497,11 +527,14 @@ async function vehicle(action){
   try{
     const r=await request(action,body);
     if(action==="inspect"){
-      state.identified=true; state.ready=r.Ready===true;
+      state.identified=pythonBackend ? r.Connected===true : Boolean(r.Version && !r.Fingerprint);
+      state.ready=r.Ready===true;
       $("lock-recovery").hidden=r.CanRecover!==true;
-      $("idcard").hidden=false; $("id-fw").textContent=r.Version||"—"; $("id-disp").textContent=r.Display||"—";
+      $("idcard").hidden=!state.identified; $("id-fw").textContent=r.Version||"—"; $("id-disp").textContent=r.Display||"—";
       $("id-gauge").textContent=r.Ready?"supported ✓":"not a supported build";
-      state.platform=platformOf(r.Version||$("Version").value); showCarplay(); applyPlatform();
+      const platform=r.Platform||platformOf(r.Version);
+      if(state.platform!==platform){state.gateOk=false;$("gate-result").hidden=true;}
+      state.platform=platform; showCarplay(); applyPlatform();
       const vin=(/[A-HJ-NPR-Z0-9]{17}/.exec((r.Version||"")+" "+(r.Result||""))||[])[0]; if(vin){state.vin=vin;$("code-vin").textContent=vin;}
       if(r.Fingerprint && !fingerprint){ fingerprint=r.Fingerprint; $("Fingerprint").value=fingerprint; $("trust").hidden=false;
         $("inspect").querySelector("span:last-child").textContent="Trust & identify"; setPill("run","Confirm key");
@@ -515,16 +548,21 @@ async function vehicle(action){
   finally{controls();}
 }
 $("inspect").onclick=()=>vehicle("inspect");
+$("install-bundled").onclick=()=>{
+  if(state.ready && confirm("Install BoostDeck, ShiftDeck and MHD Maps? Keep iDrive awake until verification finishes.")) vehicle("install");
+};
 // ---- Apps: unified ID6Apps installer (all packages bundled with this program) ----
 $("app-list").addEventListener("change",()=>controls());
 $("app-op").addEventListener("change",()=>{
   $("apps-go").querySelector("span:last-child").textContent =
     $("app-op").value==="uninstall" ? "Uninstall selected" : "Install selected";
+  controls();
 });
 $("apps-load").onclick=async()=>{
   setPill("run","Loading apps"); $("status").textContent="Reading the bundled app packages…";
   try{
     const r=await request("apps-catalog");
+    if(!r.Ok){setPill("warn","Check packages");$("status").textContent=r.Result;return;}
     const sel=$("app-display"); sel.replaceChildren(new Option("Auto (detected)",""));
     for(const d of (r.Displays||[])) sel.appendChild(new Option(d,d));
     const host=$("app-list"); host.replaceChildren();
@@ -549,7 +587,7 @@ $("apps-go").onclick=async()=>{
   $("status").textContent=(op==="uninstall"?"Removing ":"Installing ")+apps.join(", ")+"… keep iDrive on and the cable connected.";
   try{
     const r=await request("apps-"+op,{Head:$("Head").value.trim(),Gateway:$("Gateway").value.trim(),Local:local,
-                                     Password:$("Password").value,apps,display:$("app-display").value});
+                                     Key:$("Key").value.trim(),apps,display:$("app-display").value});
     setPill(r.Ok?"ok":(r.Blocked?"bad":"warn"), r.Ok?"Done":(r.Blocked?"Blocked":"Checked"));
     $("status").textContent=[r.Result,(r.Log||[]).join("\n")].filter(Boolean).join("\n")||"Done.";
   }catch(e){ if(e.message==="__NO_ENDPOINT__")return endpointMissing("Apps"); setPill("bad","Error");$("status").textContent=e.message; }
@@ -578,7 +616,7 @@ $("code-backup").onclick=()=>codingOp("coding-backup",{},"Backup");
 $("code-fsc").onclick=async()=>{ const r=await codingOp("fsc-selftest",{},"FSC self-test"); if(r)$("code-fsc-state").textContent=r.Ok?"passed ✓":"check"; };
 
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
-function addonBody(id,kit){return {id,kit,Head:$("Head").value.trim(),Gateway:$("Gateway").value.trim(),Local:local,Password:$("Password").value};}
+function addonBody(id,kit){return {id,kit,Head:$("Head").value.trim(),Key:$("Key").value.trim()};}
 async function addonAction(id,cmd,kit,out){
   out.textContent="Working…";
   try{ const r=await request(cmd,addonBody(id,kit));
@@ -637,9 +675,10 @@ $("hu-clear").onclick=()=>{ if(confirm("Clear the latched flash state and reset 
 $("revert").onclick=async()=>{
   if(!confirm("Close SSH and restore the factory starter.cfg? The head unit will reboot."))return;
   setPill("run","Restoring");$("status").textContent="Flashing the stock config and rebooting…";
-  try{ const r=await request("unlock",{revert:true,Gateway:$("Gateway").value.trim(),Head:$("Head").value.trim(),Local:local});
-    const ok=r.Ok===true; if(ok)state.sshOn=false;
-    setPill(ok?"ok":"warn", ok?"SSH closed":"Check status"); $("status").textContent=r.Result||"Stock config restored; SSH/telnet/qconn closed after reboot.";
+  try{ const r=await request("unlock",{revert:true,Gateway:$("Gateway").value.trim(),Head:$("Head").value.trim(),Local:local,
+                                       Firmware:$("GateFirmware").value.trim(),Line:$("GateLine").value.trim()});
+    const ok=r.Ok===true; if(ok)resetFromIPs();
+    setPill(ok?"ok":"warn", ok?"SSH closed":"Check status"); $("status").textContent=r.Result||(ok?"Stock config restored.":"The restore did not report completion.");
   }catch(e){ if(e.message==="__NO_ENDPOINT__")return endpointMissing("Close SSH"); setPill("bad","Error");$("status").textContent=e.message; }
   finally{controls();}
 };
