@@ -9,18 +9,20 @@ import runpy
 ROOT = os.path.abspath(os.path.join(SPECPATH, os.pardir))
 TOOLS = os.path.join(ROOT, "tools")
 TOOLKIT = os.path.join(ROOT, "third_party", "nbt-evo-toolkit")
-packaged_files = runpy.run_path(os.path.join(ROOT, "build.py"))["packaged_files"]
+builder = runpy.run_path(os.path.join(ROOT, "build.py"))
+builder["bundle"].verify()
+packaged_files = builder["packaged_files"]
 
 # Everything the running app reads from disk, kept at the same relative paths.
 datas = [(str(path), os.path.relpath(path.parent, ROOT)) for path in
-         packaged_files(["source/index.html", "tools", "packages", TOOLKIT])]
+         packaged_files(["source/index.html", "tools", "packages", "NOTICES.md", TOOLKIT])]
 
 # Our backend modules are imported at runtime after sys.path is extended; list
 # them so PyInstaller also freezes them as real modules (belt and suspenders -
 # they're in datas too, so either path works). The nbt-evo-toolkit is run as a
 # subprocess (--run-tool) against its files in datas, so it needs no import here.
 hidden = ["toolbox", "enet", "hu_platform", "carplay_fsc", "ssh_gate", "addon_kit",
-          "toolkit_bridge", "app_installer"]
+          "toolkit_bridge", "app_installer", "bundle", "menus", "entrynav"]
 
 a = Analysis(
     [os.path.join(ROOT, "app.py")],

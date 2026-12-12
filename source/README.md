@@ -1,3 +1,5 @@
+> This directory contains the older three-menu Go preview and native development sources. Use the [Toolbox](../README.md) for current packages and the unified desktop build. The production app shares index.html with this preview.
+
 # NBT Evo ID6 Apps
 
 [AgentReadMe](../AgentReadMe.md) covers setup, automation, and unlisted firmware.

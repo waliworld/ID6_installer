@@ -36,9 +36,9 @@ CAPABILITIES = {
     "entrynav2": {
         "label": "EntryNav2 (EntryEVO)",
         "ssh_method": "root_password",   # supplied by the operator; no OPT_DEBUG flash
-        "features": ["identify", "addon:entry-aad"],
+        "features": ["identify", "native_menus_beta", "addon:entry-aad"],
         "note": "EntryNav2 is a different HU: our OPT_DEBUG flasher, NBT Evo gauges, and NBT coding "
-                "do not apply. Android Auto (entry-aad) is the supported add-on here.",
+                "do not apply. EntryNav2 native beta menus require matching frameworks. Android Auto is bundled.",
     },
     "unknown": {
         "label": "Not identified yet",

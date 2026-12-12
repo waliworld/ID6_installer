@@ -1,0 +1,42 @@
+{
+  "upstream": "inotbarnacle/iDriveDeck",
+  "commit": "9ded3910ca77d628ebe381e95cbb7adb0c78738d",
+  "releases": {
+    "variants": "installer-v0.7.19",
+    "nbt-aad": "v1.9.131",
+    "aa-menu-tile": "v5",
+    "idrive-plus-plugins": "v2.37",
+    "entry-aad": "v1.0.0"
+  },
+  "sha256": {
+    "beamer.zip": "0efa3802c9d78ecb69db2c05276ed546df359656f5d736bf11c52283d5039806",
+    "bootmod3.zip": "9a356dde4cb637075b57a27b47fcfa4cc09485eb576d8dd48de6aef3c7d72fc5",
+    "community/aa-menu-tile.zip": "25c1f3c0bafad7cc6b1b6eeaaf84bf68599ed633c78c570ea492ce308e6e4033",
+    "community/entry-aad.zip": "6eb97b45b7b0a33913479fdcaf953ee271709b24c509d08626947f01bca75506",
+    "community/idrive-plus-plugins.zip": "2f1b9be36c7ae0bc5c177b6058bd143d77675c65a644c749cb44fa240535caea",
+    "community/nbt-aad.zip": "936043779053ca29b169553f03450f830181873d3a307f2c103e1b162dea02f6",
+    "dashboard.zip": "36ec7fce93c73b62342290e91429c89d68a64e8aed97fb62b5a4dd50be66d023",
+    "hud-gauges.zip": "a0bcdf8e5e73fbde7ce40e674b956fbee357428d74b8c8a65aacea97d4a900df",
+    "hybriddeck.zip": "3080c02e1e6a70149d41c8489c537b6f145aa8e97f8bf7d2f996cc903eb9ff3b",
+    "launchdeck.zip": "0cd07fcc7a04cdb28e0c0a2f7d5970ac136032198b6c247e6bbd9e3fc766f5a0",
+    "licenses/ID6-Apps.txt": "24df2844c820d956a289637d518974a2baf1dedbebf2d6973307f8be999f6b81",
+    "licenses/LICENSE-EntryNav-Apps": "24df2844c820d956a289637d518974a2baf1dedbebf2d6973307f8be999f6b81",
+    "licenses/NBT-AAD-LICENSE.md": "4152000822a9c21068a4a66fb3bef5cd8d01e76273bd2dc79ab31a0b231468fc",
+    "licenses/NBT-AAD-NOTICE.txt": "eb29a3d055dd92bdd88dcf90873e997bea6863b53695c5d34c36255a280e434b",
+    "licenses/aa-menu-tile-LICENSE.md": "4152000822a9c21068a4a66fb3bef5cd8d01e76273bd2dc79ab31a0b231468fc",
+    "licenses/entry-aad-LICENSE.md": "0845bc67abf0f3f155d33b62a327b5445f78f02cef002065f5ec82c33a9677a8",
+    "licenses/idrive-plus-plugins-LICENSE.md": "009dbc2c34827b43fc221a11448547a41d4b68d738454bacacd37156d9ae0453",
+    "licenses/nbt-aad-LICENSE.md": "4152000822a9c21068a4a66fb3bef5cd8d01e76273bd2dc79ab31a0b231468fc",
+    "mgflasher.zip": "8fe5f6922b2da8851cac4bc668a4329b56cc6643e75b4c608bd0b571e3d0df83",
+    "phone/BMWPlus.zip": "40eb0e7333986b34df244a448c1970015613f54d99b876b003347c173a888df6",
+    "phone/MINIPlus.zip": "8b1cfdb6dc52fe72e92ba2a15f940e57fcf255178667169cbc5a7aa44151e91b",
+    "phone/SupraPlus.zip": "fc8d5f275cd1da9cd718a501bc8654287cda29390c0cce19ef75fb868d79acde",
+    "profiles.json": "79dee3b86afc712c8bdd68f2deadacd523f7f43d125a7457241510c0881b7d12",
+    "road-jet.zip": "62dc945b038d4e9df6cce1efc018e0a2b6df718c9ac6052fd8babd360053a82e",
+    "variants/compact.zip": "ebe9387b01e9a3578245981f36eab5c6d611f2ea19ccb7db4fb3f1b3390499bb",
+    "variants/entrynav.zip": "aa4334a655177a8389bcfb9a1200a7a439005909211e287192f4f9053a7cd351",
+    "variants/fullscreen.zip": "d729f617aa9fddcea621791ef535c8aaaf7d355cf248bdda0cda6b38e35b0869",
+    "warmdeck.zip": "cc4b111dcb110a4051d57dc55786ebdea33d971279a8d53793e01adac728ed89",
+    "xdrive.zip": "04c7da9b6f9dccfebe40701bd080c02035b03b2b60a8f8f52aaa5594d70a3a4c"
+  }
+}

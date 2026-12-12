@@ -1,0 +1,50 @@
+{
+  "upstream": "inotbarnacle/iDriveDeck",
+  "commit": "9ded3910ca77d628ebe381e95cbb7adb0c78738d",
+  "releases": {
+    "variants": {
+      "repo": "inotbarnacle/iDriveDeck",
+      "tag": "installer-v0.7.19",
+      "files": {
+        "iDriveDeck-v0.7.19-payloads.zip": "0dae7ad39c45c6696cde61d08aaeebdb33e3f6d1f94453255905b8cf75984289"
+      }
+    },
+    "nbt-aad": {
+      "repo": "Sq00ky/Supra-iDrive6-Android-Auto",
+      "tag": "v1.9.131",
+      "files": {
+        "kombi-player": "930b8397126091ffb0547db920deaa1ed276307d4200b2635033849d8fd20bdb",
+        "nbt-aad": "62ef71b5e2f4066e0a7825e7b61c33bffffe96dc075abddaa46e880aabc65ea3",
+        "Releases.zip": "40c9274645bfee411f706d7e538c78ad7e3a15cc42d5f15eafce3e3404fe5ecb"
+      },
+      "license": "4152000822a9c21068a4a66fb3bef5cd8d01e76273bd2dc79ab31a0b231468fc"
+    },
+    "aa-menu-tile": {
+      "repo": "deathwalker80/nbt-aa-tile",
+      "tag": "v5",
+      "files": {
+        "nbt-aa-tile-5.zip": "9604adac6f7772e0a4e8dc231e43038e6fb945721ad3e4f8366fde68f5de57b2"
+      },
+      "license": "4152000822a9c21068a4a66fb3bef5cd8d01e76273bd2dc79ab31a0b231468fc"
+    },
+    "idrive-plus-plugins": {
+      "repo": "deathwalker80/idrive-plus",
+      "tag": "v2.37",
+      "files": {
+        "USB_v28.zip": "87b087b7787d018bcb3ed58a93c2018d7f02ec71e0b17b86ec05f3d192c7d45d",
+        "BMWPlus-2.37-release.apk": "1e96d417f7d6e2fc6fb3da3da92310116be86aa57f9a000b615bd68ac647b659",
+        "MINIPlus-2.37-release.apk": "7b508516a277a0c76cfc30508d8f241dee9b5097f2fefdab463ae1ba30fd13e8",
+        "SupraPlus-2.37-release.apk": "efbf9429c44fd037ecf6793bf2ca99377e0cca0fdb749b60b3c64bbe30a1a862"
+      },
+      "license": "009dbc2c34827b43fc221a11448547a41d4b68d738454bacacd37156d9ae0453"
+    },
+    "entry-aad": {
+      "repo": "Jiraiya43/EntryNav2-Android-Auto",
+      "tag": "v1.0.0",
+      "files": {
+        "entrynav2-android-auto-1.0.0-armhf.tar": "789ff7b1cfdafc2ad8d1a0705bb5d33717774b706aba948ec1bb147a948559fa"
+      },
+      "license": "0845bc67abf0f3f155d33b62a327b5445f78f02cef002065f5ec82c33a9677a8"
+    }
+  }
+}

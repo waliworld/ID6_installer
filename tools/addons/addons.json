@@ -1,5 +1,5 @@
 {
-  "__doc__": "Add-on registry for COMMUNITY add-ons only (Android Auto, tiles, info pages). The ID6Apps packages in packages/ are installed by the unified installer (tools/apps/app_installer.py, ops apps-*), not from here \u2014 one path per job. Each add-on installs over root SSH from a *kit* folder you stage from that project's own release (no third-party binaries are shipped here). Steps are remote shell commands; {stage} = uploaded kit on the HU, {backup} = on-device backup dir. The installer identifies the connected unit and refuses a platform mismatch, and runs each add-on's 'verify' prerequisite, before writing anything. Steps are transcribed from each project's published install guide; confirm on a reference car. Credits/licenses: ../../NOTICES.md.",
+  "__doc__": "Community kits are included in packages/community. See packages/bundle.json for verified versions and NOTICES.md for terms. The desktop supplies the kit from the bundle by default.",
   "addons": {
     "nbt-aad": {
       "name": "Android Auto (NBT-AAD)",
@@ -12,23 +12,30 @@
       "upload": "dir",
       "files": [
         "nbt-aad",
-        "pf_aa",
-        "Releases"
+        "kombi-player",
+        "Releases/libNbtAad.so",
+        "Releases/NbtAad.manifest",
+        "Releases/NbtAad.xml",
+        "Releases/NbtAad_ALL_Images.zip",
+        "Releases/NbtAad_ALL_Texts.zip"
       ],
       "backup_paths": [
-        "/opt/hmi/ID5/data/ro/Plugins/NbtAad"
+        "/opt/hmi/ID5/data/ro/Plugins/NbtAad",
+        "/opt/aa/nbt-aad",
+        "/opt/aa/kombi-player"
       ],
-      "remount": "mount -o remount rw /net/hu-omap/fs/sda0 2>/dev/null; true",
+      "remount": "mount -o remount rw /net/hu-omap/fs/sda0",
       "steps": [
-        "mount -o remount rw /net/hu-omap/fs/sda0",
-        "mkdir -p /opt/aa && cp {stage}/nbt-aad /opt/aa/ && chmod +x /opt/aa/nbt-aad",
+        "mkdir -p /opt/aa && cp {stage}/nbt-aad {stage}/kombi-player /opt/aa/ && chmod 0755 /opt/aa/nbt-aad /opt/aa/kombi-player",
         "mkdir -p /opt/hmi/ID5/data/ro/Plugins/NbtAad && cp {stage}/Releases/* /opt/hmi/ID5/data/ro/Plugins/NbtAad/",
-        "cp {stage}/pf_aa /dev/shmem/ && chmod +x /dev/shmem/pf_aa && /dev/shmem/pf_aa --install && /dev/shmem/pf_aa --check",
-        "OnOffDSICommander appreset"
+        "/opt/aa/nbt-aad --pf-install && ( /opt/aa/nbt-aad --pf-check || test $? = 9 )"
       ],
       "remove_steps": [
-        "mount -o remount rw /net/hu-omap/fs/sda0; /dev/shmem/pf_aa --uninstall 2>/dev/null || true; rm -rf /opt/hmi/ID5/data/ro/Plugins/NbtAad /opt/aa/nbt-aad"
-      ]
+        "/opt/aa/nbt-aad --pf-uninstall",
+        "mkdir {mark}/removed-{id}-{nonce} && mv /opt/hmi/ID5/data/ro/Plugins/NbtAad /opt/aa/nbt-aad {mark}/removed-{id}-{nonce}/",
+        "if test -f /opt/aa/kombi-player; then mv /opt/aa/kombi-player {mark}/removed-{id}-{nonce}/; fi"
+      ],
+      "restore_mount": "mount -o remount ro /net/hu-omap/fs/sda0"
     },
     "aa-menu-tile": {
       "name": "Android Auto main-menu tile",
@@ -42,7 +49,7 @@
       ],
       "verify": "test -e /opt/aa/nbt-aad",
       "verify_hint": "Android Auto (NBT-AAD) must be installed first (/opt/aa/nbt-aad was not found)",
-      "upload": "files",
+      "upload": "dir",
       "files": [
         "aa-tile",
         "aa-tile.size",
@@ -53,21 +60,21 @@
         "hook.txt"
       ],
       "backup_paths": [
-        "/opt/conn/bin/start_webserver.sh"
+        "/opt/conn/bin/start_webserver.sh",
+        "/opt/aa-tile"
       ],
-      "remount": "mount -o remount rw /net/hu-omap/fs/sda0 2>/dev/null; true",
+      "remount": "mount -o remount rw /net/hu-omap/fs/sda0",
       "steps": [
-        "chmod 0755 {stage}/aa-tile {stage}/*.sh 2>/dev/null; true",
-        "on -f /net/hu-omap/ /bin/sh -c 'sh {stage}/install-boot.sh follow'"
+        "cd {stage} && sh ./install-boot.sh follow"
       ],
       "remove_steps": [
-        "on -f /net/hu-omap/ /bin/sh -c 'sh /var/opt/aa-tile/remove-boot.sh 2>/dev/null || true'",
-        "touch /var/opt/aa-tile/DISABLED 2>/dev/null; true"
-      ]
+        "cd {stage} && sh ./remove-boot.sh"
+      ],
+      "restore_mount": "mount -o remount ro /net/hu-omap/fs/sda0"
     },
     "idrive-plus-plugins": {
       "name": "iDrive Plus (info pages)",
-      "desc": "Weather/news/fuel/traffic/vehicle-status pages inside iDrive via the AA Wi-Fi. HU plugins install here; the phone app is sideloaded separately. News/fuel/traffic data is Italy-only as shipped.",
+      "desc": "Weather/news/fuel/traffic/vehicle-status pages inside iDrive via the AA Wi-Fi. HU plugins install here; the Android phone companion is included in the Toolbox. News/fuel/traffic data is Italy-only as shipped.",
       "platform": "nbt_evo",
       "license": "PolyForm Noncommercial 1.0.0",
       "credit": "deathwalker80 - iDrive Plus",
@@ -83,49 +90,60 @@
         "10-togli.sh"
       ],
       "backup_paths": [
-        "/opt/conn/bin/start_webserver.sh"
+        "/opt/hmi/ID5/data/ro/Plugins/Meteo",
+        "/opt/hmi/ID5/data/ro/Plugins/Notizie",
+        "/opt/hmi/ID5/data/ro/Plugins/Locali",
+        "/opt/hmi/ID5/data/ro/Plugins/Carburanti",
+        "/opt/hmi/ID5/data/ro/Plugins/Traffico",
+        "/opt/hmi/ID5/data/ro/Plugins/Auto",
+        "/opt/hmi/ID5/data/ro/Plugins/MeteoProva"
       ],
-      "remount": "mount -o remount rw /net/hu-omap/fs/sda0 2>/dev/null; true",
+      "remount": "mount -o remount rw /net/hu-omap/fs/sda0",
       "steps": [
-        "chmod 0755 {stage}/*.sh 2>/dev/null; true",
-        "on -f /net/hu-omap/ /bin/sh -c 'cd {stage} && sh ./00-installa.sh bmw'"
+        "cd {stage} && sh ./00-installa.sh {brand}"
       ],
       "remove_steps": [
-        "on -f /net/hu-omap/ /bin/sh -c 'cd {stage} && sh ./10-togli.sh 2>/dev/null || true'"
-      ]
+        "cd {stage} && sh ./10-togli.sh",
+        "for app in Meteo Notizie Locali Carburanti Traffico Auto; do test ! -d /opt/hmi/ID5/data/ro/Plugins/$app || exit 1; done"
+      ],
+      "restore_mount": "mount -o remount ro /net/hu-omap/fs/sda0"
     },
     "entry-aad": {
-      "name": "Wireless Android Auto (EntryNav2)",
-      "desc": "Wireless Android Auto for EntryNav2 (1280x480, CarPlay Wi-Fi). Installs /opt/aa + /opt/hmi/data/ro/Plugins/EntryAad; runs its own --compat check first; reversible. EntryNav2 roots differently from NBT Evo. Alt: kizapp/entrynav2-idrive6-android-auto (GPL-3.0).",
+      "name": "EntryNav2 Android Auto",
+      "desc": "Wireless Android Auto for EntryNav2 with compatible hardware. Runs the kit compatibility checks before installation.",
       "platform": "entrynav2",
       "license": "PolyForm Noncommercial 1.0.0",
       "credit": "Jiraiya43 - entry-aad (port of Sq00ky's NBT-AAD); alt: kizapp",
-      "source": "https://github.com/Jiraiya43/entry-aad/releases",
+      "source": "https://github.com/Jiraiya43/EntryNav2-Android-Auto/releases",
       "requires": [],
       "upload": "dir",
       "files": [
         "opt/aa/entry-aad",
-        "opt/aa/aa-supervisor"
+        "opt/aa/aa-supervisor",
+        "opt/hmi/data/ro/Plugins/EntryAad/EntryAad.manifest",
+        "opt/hmi/data/ro/Plugins/EntryAad/EntryAad.xml",
+        "opt/hmi/data/ro/Plugins/EntryAad/libEntryAad.so",
+        "opt/hmi/data/ro/Plugins/EntryAad/EntryAad_ALL_Images.zip",
+        "opt/hmi/data/ro/Plugins/EntryAad/EntryAad_ALL_Texts.zip"
       ],
       "backup_paths": [
-        "/opt/hmi/data/ro/Plugins/EntryAad"
+        "/opt/hmi/data/ro/Plugins/EntryAad",
+        "/opt/aa/entry-aad",
+        "/opt/aa/aa-supervisor"
       ],
-      "remount": "mount -o remount,rw / 2>/dev/null; true",
+      "remount": "mount -o remount,rw /",
       "steps": [
-        "chmod 0755 {stage}/opt/aa/aa-supervisor {stage}/opt/aa/entry-aad 2>/dev/null; true",
-        "busybox timeout -t 60 {stage}/opt/aa/aa-supervisor --compat",
-        "mount -o remount,rw /",
         "mkdir -p /opt/hmi/data/ro/Plugins/EntryAad /opt/aa",
-        "rm -f /opt/hmi/data/ro/Plugins/EntryAad/* /opt/aa/*",
         "cd {stage} && cp opt/hmi/data/ro/Plugins/EntryAad/* /opt/hmi/data/ro/Plugins/EntryAad/ && cp opt/aa/* /opt/aa/",
         "chmod 755 /opt/aa/entry-aad /opt/aa/aa-supervisor /opt/hmi/data/ro/Plugins/EntryAad/libEntryAad.so",
-        "touch /opt/aa/.installed-by-entryaad /opt/hmi/data/ro/Plugins/EntryAad/.installed-by-entryaad",
-        "mkdir -p /var/local/data/AA; [ -e /var/local/data/AA/vehicle ] || printf 'model=320d\\nyear=2020\\n' > /var/local/data/AA/vehicle",
-        "mount -o remount,ro /"
+        "touch /opt/aa/.installed-by-entryaad /opt/hmi/data/ro/Plugins/EntryAad/.installed-by-entryaad"
       ],
       "remove_steps": [
-        "mount -o remount,rw /; rm -rf /opt/hmi/data/ro/Plugins/EntryAad /opt/aa; mount -o remount,ro /"
-      ]
+        "test -f /opt/aa/.installed-by-entryaad && test -f /opt/hmi/data/ro/Plugins/EntryAad/.installed-by-entryaad",
+        "mkdir {mark}/removed-{id}-{nonce} && mv /opt/hmi/data/ro/Plugins/EntryAad /opt/aa/entry-aad /opt/aa/aa-supervisor /opt/aa/.installed-by-entryaad {mark}/removed-{id}-{nonce}/"
+      ],
+      "restore_mount": "mount -o remount,ro /",
+      "preflight": "cd {stage} && chmod 0755 opt/aa/aa-supervisor opt/aa/entry-aad && busybox timeout -t 60 ./opt/aa/aa-supervisor --compat"
     }
   }
 }

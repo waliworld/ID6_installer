@@ -20,7 +20,10 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "v0.4.0"
+sys.path.insert(0, str(ROOT / "tools"))
+import bundle
+
+VERSION = bundle.VERSION
 DIST = ROOT / "dist"
 
 # What the running app needs on disk (the Go sources are not used by app.py).
@@ -54,6 +57,7 @@ def packaged_files(entries):
 
 
 def portable() -> Path:
+    bundle.verify()
     DIST.mkdir(exist_ok=True)
     out = DIST / f"TBW-NBT-Toolbox-{VERSION}-portable.zip"
     with tempfile.TemporaryDirectory(dir=DIST) as tmp:

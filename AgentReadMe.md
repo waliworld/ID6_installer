@@ -1,8 +1,10 @@
 # AgentReadMe
 
+The [current desktop bundle](README.md) uses pinned packages. See [platforms](docs/PLATFORMS.md) and the [integration guide](docs/INTEGRATION.md) for the active release. The manual notes below describe the earlier standard NBT Evo workflow.
+
 ## Select the apps
 
-Ask the owner for their choice of **MHD+ Suite** or **Bootmod3 Suite**, and whether they want **xDrive Control (experimental)** and **HUD Gauges**. Install only the selected tuning menu. Install xDrive Control (experimental) only when selected. BoostDeck, ShiftDeck, and Engine Fault Codes are independent apps.
+Ask the owner for their choice of **MHD+ Suite**, **Bootmod3 Suite** or **MG Flasher**, and whether they want **xDrive Control (experimental)** and **HUD Gauges**. Install only the selected tuning menu. Install xDrive Control (experimental) only when selected. BoostDeck, ShiftDeck, and Engine Fault Codes are independent apps.
 
 ## Identify the car
 

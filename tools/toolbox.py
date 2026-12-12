@@ -217,7 +217,7 @@ def _tk(fn_name: str, body: dict) -> dict:
 # -------------------------------------------------------------------- add-ons
 def _addon_args(body: dict) -> SimpleNamespace:
     return SimpleNamespace(
-        id=body.get("id"), kit=body.get("kit"),
+        id=body.get("id"), kit=body.get("kit"), brand=body.get("brand", "bmw"),
         head=body.get("Head") or body.get("head"),
         key=body.get("Key") or body.get("key"))
 
@@ -307,7 +307,21 @@ def recover_clear(body: dict) -> dict:
     return _recover(body, clear=True)
 
 
+def bundle_info(body):
+    import bundle
+    try:
+        bundle.verify()
+        result = _apps("catalog", {})
+        extras = addons_list({})
+        if not extras["Ok"]:
+            return extras
+        return {**result, "Addons": extras["Addons"]}
+    except (ValueError, KeyError, OSError) as error:
+        return {"Ok": False, "Result": f"Bundle check failed. {error}"}
+
+
 OPS = {
+    "bundle-info": bundle_info,
     "selfcheck": selfcheck,
     "discover": discover,
     "inspect": inspect,

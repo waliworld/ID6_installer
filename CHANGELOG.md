@@ -1,5 +1,14 @@
 # Change notes
 
+## Toolbox v0.5.0
+
+- Bundles all twelve current iDriveDeck menus with standard and full-screen NBT Evo formats, native EntryNav2 beta kits and a separate legacy HUD option.
+- Includes four community kits and the three iDrive Plus Android companions. Adds offline verification, package source pins and an upstream drift check.
+- Adds hardware and menu conflict checks, per-app gateway handling, target-change resets and persistent coding backups.
+- Ships one Python-based desktop interface for portable, Windows and macOS builds.
+
+## Earlier upstream notes
+
 - **MOST fallback** covers Bootmod3 map switching, Exhaust Flap and Active Sound, plus the dedicated Exhaust Flap submenu in MHD+ Suite. Bootmod3 burble presets and xDrive still require HSFZ.
 - **Desktop installers v0.7.1 beta** embed both rebuilt workers.
 

@@ -103,6 +103,7 @@ ul.need li{margin:.3rem 0}
 output{display:block;min-height:2.6rem;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px;color:#eaf2ff;font-size:.95rem}
 .foot{margin-top:22px;color:var(--soft);font-size:.8rem;text-align:center;line-height:1.7}
 .foot a{color:var(--mut)}
+#bundle-info a{color:var(--brand-2);font-weight:700}
 .approw{display:flex;align-items:center;gap:9px;flex-wrap:wrap;border:1px solid var(--line);border-radius:var(--r-sm);
   padding:10px 12px;margin-top:8px;background:var(--panel-2);font-weight:500;cursor:pointer}
 .approw input{width:auto;min-height:0;margin:0;accent-color:var(--brand)}
@@ -129,11 +130,21 @@ output{display:block;min-height:2.6rem;white-space:pre-wrap;overflow-wrap:anywhe
   </div>
   <div class="brandtext">
     <span class="k">TunedByWali · TBW Performance</span>
-    <div class="topline"><h1>NBT Evo Toolbox</h1><span class="badge" id="ver">v0.3.0</span></div>
+    <div class="topline"><h1>NBT Evo Toolbox</h1><span class="badge" id="ver">v0.5.0</span></div>
   </div>
 </header>
-<p class="sub">One guided procedure for BMW <strong>NBT Evo (iDrive 5/6)</strong> head units: enable SSH, identify the unit, install the <strong>BoostDeck / ShiftDeck / MHD Maps</strong> gauges, and turn on <strong>full-screen CarPlay</strong> — then close SSH back up. Everything runs locally over the cable in your car.</p>
-
+<p class="sub">One offline toolbox for NBT Evo and EntryNav2. Identify your head unit, choose compatible apps and save the backup location.</p>
+<details id="bundle-info" hidden>
+  <summary id="bundle-label">Included apps</summary>
+  <p class="hint" id="bundle-version"></p>
+  <ul id="bundle-apps" class="need"></ul>
+  <div class="primary-row">
+    <a href="phone/BMWPlus.zip" download>BMW Plus</a>
+    <a href="phone/MINIPlus.zip" download>MINI Plus</a>
+    <a href="phone/SupraPlus.zip" download>Supra Plus</a>
+  </div>
+  <p class="hint">Noncommercial use only. Save the matching iDrive Plus companion above for separate installation on your Android phone. Full-screen menus and EntryNav2 are preview builds.</p>
+</details>
 <div class="steps" aria-hidden="true">
   <div class="step" id="st1" data-state="active"><span class="n"><span>1</span></span><span class="t">Connect</span></div>
   <div class="step" id="st2"><span class="n"><span>2</span></span><span class="t">Enable SSH</span></div>
@@ -150,7 +161,7 @@ output{display:block;min-height:2.6rem;white-space:pre-wrap;overflow-wrap:anywhe
   <ul class="need">
     <li>Car <strong>parked</strong>, ignition on, iDrive fully awake, and kept awake the whole time.</li>
     <li>A wired <strong>ENET (OBD-to-Ethernet) cable</strong> to this computer; adapter should show a <code>169.254.x.x</code> address.</li>
-    <li>This runs on <strong>NBT Evo <code>007.xxx</code></strong> units. <strong>Do not</strong> run the SSH step on a <code>001_05x</code> unit.</li>
+    <li>The SSH enable step is for <strong>NBT Evo <code>007.xxx</code></strong> units. <strong>Do not</strong> run the SSH step on a <code>001_05x</code> unit.</li>
     <li>App installation requires a supported firmware and matching framework hashes. Identify checks both.</li>
   </ul>
   <p class="hint">This is a parked preview. Verify gauges, map switching and CarPlay on the car before relying on them.</p>
@@ -245,7 +256,7 @@ output{display:block;min-height:2.6rem;white-space:pre-wrap;overflow-wrap:anywhe
 </section>
 
 <!-- 4 GAUGES -->
-<section id="sec4" aria-disabled="true" data-platform="nbt_evo">
+<section id="sec4" aria-disabled="true">
   <span class="eyebrow">Step 4</span>
   <h2>Apps</h2>
   <div id="go-app-install" hidden>
@@ -253,7 +264,15 @@ output{display:block;min-height:2.6rem;white-space:pre-wrap;overflow-wrap:anywhe
     <button type="button" id="install-bundled">Install all three apps</button>
   </div>
   <div id="python-app-install">
-  <p class="sub">Every ID6Apps menu, installed from the packages bundled with this program — nothing to download. Pick what you want: layouts are generated for your display, existing copies are backed up, and every file is hash-verified before it goes live.</p>
+  <p class="sub">Choose your menus. Use one tuning suite at a time.</p>
+  <label>Menu format
+    <select id="app-mode">
+      <option value="standard">NBT Evo · Standard</option>
+      <option value="fullscreen">NBT Evo · Full-screen preview</option>
+      <option value="entrynav">EntryNav2 · Native beta</option>
+    </select>
+  </label>
+  <p class="hint" id="mode-note"></p>
   <div class="grid">
     <label>Display <select id="app-display"><option value="">Auto (detected)</option></select></label>
     <label>Operation <select id="app-op">
@@ -262,11 +281,11 @@ output{display:block;min-height:2.6rem;white-space:pre-wrap;overflow-wrap:anywhe
     </select></label>
   </div>
   <div class="primary-row">
-    <button type="button" id="apps-load" class="secondary"><span class="spin"></span><span>Load app list</span></button>
+    <button type="button" id="apps-load" class="secondary"><span class="spin"></span><span>Refresh app list</span></button>
     <button type="button" id="apps-go" disabled><span class="spin"></span><span>Install selected</span></button>
   </div>
   <div id="app-list"></div>
-  <p class="hint">Needs a matched firmware profile (Identify checks it). Road Jet and BEAMer ship a 1280 × 480-only layout.</p>
+  <p class="hint">Confirm display size and firmware before installing. Removing a menu leaves vehicle settings unchanged.</p>
   </div>
 </section>
 
@@ -274,13 +293,13 @@ output{display:block;min-height:2.6rem;white-space:pre-wrap;overflow-wrap:anywhe
 <section id="sec5" aria-disabled="true" data-platform="nbt_evo">
   <span class="eyebrow">Step 5</span>
   <h2>Full-screen CarPlay</h2>
-  <p class="sub">What's needed depends on your firmware — the Identify step decides this for your unit.</p>
+  <p class="sub">Prepare a coding plan and backup. The Toolbox does not complete the vehicle write.</p>
   <div class="callout info">Full-screen CarPlay is the coding bit <code>CARPLAY_FULLSCREEN</code> (<code>dg3000/byte39/bit7</code>), for cars that already have CarPlay. The toolbox resolves the coordinate and backs up coding first; the signed write runs from <strong>Coding &amp; FSC</strong> below (needs PSdZData + consent).</div>
-  <div class="primary-row"><button type="button" id="carplay" class="secondary"><span class="spin"></span><span>Full-screen CarPlay (coding)</span></button></div>
+  <div class="primary-row"><button type="button" id="carplay" class="secondary"><span class="spin"></span><span>Prepare full-screen CarPlay</span></button></div>
   <details>
     <summary>My unit has no CarPlay at all</summary>
     <p class="hint">CarPlay activation is real now, backed by the MIT nbt-evo-toolkit: mint the CarPlay FSC (<code>0x0143</code>) under your own trust anchor, install your blobB, apply it, and set the <code>CARPLAY_SWT</code> coding bit (full ordered recipe in docs/CODING_FSC.md). Coding/FSC writes need your own <strong>PSdZData</strong> and the toolkit's owner-VIN consent gate; the local mint runs now, the two car-write steps follow the toolkit runbooks.</p>
-    <div class="primary-row"><button type="button" id="carplay-activate" class="secondary"><span class="spin"></span><span>Activate CarPlay</span></button></div>
+    <div class="primary-row"><button type="button" id="carplay-activate" class="secondary"><span class="spin"></span><span>Prepare activation plan</span></button></div>
   </details>
 </section>
 
@@ -301,7 +320,7 @@ output{display:block;min-height:2.6rem;white-space:pre-wrap;overflow-wrap:anywhe
     <button type="button" id="code-backup" class="secondary"><span class="spin"></span><span>Back up coding</span></button>
   </div>
   <div class="primary-row">
-    <button type="button" id="code-fullscreen"><span class="spin"></span><span>Full-screen CarPlay (coding)</span></button>
+    <button type="button" id="code-fullscreen"><span class="spin"></span><span>Prepare full-screen CarPlay</span></button>
     <button type="button" id="code-fsc" class="ghost"><span class="spin"></span><span>Test FSC engine</span></button>
   </div>
   <p class="hint">Full-screen = coding bit <code>CARPLAY_FULLSCREEN</code> (cars that already have CarPlay). To add CarPlay to a unit that has none, use <strong>Activate CarPlay</strong> in Step 5.</p>
@@ -311,8 +330,8 @@ output{display:block;min-height:2.6rem;white-space:pre-wrap;overflow-wrap:anywhe
 <section id="sec-addons" aria-disabled="true">
   <span class="eyebrow">Extras</span>
   <h2>Add-ons</h2>
-  <p class="sub">Community head-unit add-ons installed over the SSH you enabled — Android Auto, the AA main-menu tile, iDrive Plus info pages, EntryNav2 AA. Each installs from that project's own release files you stage in a kit folder. The installer checks the <strong>connected unit's type and prerequisites</strong> and refuses to install to the wrong head unit. Non-commercial / community use; full credits in NOTICES.md.</p>
-  <div class="primary-row"><button type="button" id="addons-load" class="secondary"><span class="spin"></span><span>Show available add-ons</span></button></div>
+  <p class="sub">Community kits are included for noncommercial use. Install Android Auto before the tile or info pages. Save the Android companion from Included apps at the top.</p>
+  <div class="primary-row"><button type="button" id="addons-load" class="secondary"><span class="spin"></span><span>Refresh add-ons</span></button></div>
   <div id="addons"></div>
 </section>
 
@@ -372,8 +391,8 @@ function phase(){
   const canIdentify=pythonBackend?Boolean($("Head").value.trim()):haveIPs;
   const canUseApps=state.ready || (pythonBackend && state.identified && state.platform==="nbt_evo");
   for(const [id, allowed] of Object.entries({
-    sec2:haveIPs, sec3:canIdentify, sec4:canUseApps, sec5:state.identified,
-    sec6:state.sshOn, "sec-addons":state.identified, "sec-coding":state.identified
+    sec2:haveIPs, sec3:canIdentify, sec4:canUseApps, sec5:state.identified && state.platform==="nbt_evo",
+    sec6:state.sshOn, "sec-addons":state.identified && state.platform!=="unknown", "sec-coding":state.identified && state.platform==="nbt_evo"
   })){
     $(id).setAttribute("aria-disabled", String(!allowed));
     $(id).inert=busy || !allowed;
@@ -391,14 +410,16 @@ function controls(){
   for(const id of ["find","selftest","inspect","recover","carplay","revert","quit","display-settings","apps-load","gate-check","hu-scan","hu-clear"]) if($(id)) $(id).disabled=busy;
   // The flash cannot be armed until the pre-flight gate has positively passed.
   $("unlock").disabled = busy || !state.gateOk || !($("riskack").checked && $("confirmunlock").value.trim().toUpperCase()==="UNLOCK");
-  const canChangeApps=$("app-op").value==="uninstall"
+  const canChangeApps=$("app-op").value==="uninstall" && state.platform==="nbt_evo"
     ? state.identified && state.platform==="nbt_evo" : state.ready;
-  $("apps-go").disabled = busy || !canChangeApps || !document.querySelector("#app-list input:checked");
+  $("apps-go").disabled = busy || !canChangeApps || (state.platform==="entrynav2" && !$("app-display").value) || !document.querySelector("#app-list input:checked");
   $("install-bundled").disabled=busy || !state.ready;
   for(const id of ["find","selftest","unlock","inspect","apps-load","apps-go","carplay","revert","recover","quit"]){const b=$(id); if(b) b.dataset.busy=(busy&&!b.disabled)?"true":"false";}
   phase();
 }
 function resetFromIPs(){ state.sshOn=false; state.identified=false; state.ready=false; state.platform="unknown"; state.gateOk=false; state.vin=""; applyPlatform();
+  clearMenus();
+  for(const f of ["GateFirmware","GateLine","Password","Version"]) $(f).value="";
   $("auth-vin").checked=false; $("code-vin").textContent="—";
   $("riskack").checked=false; $("confirmunlock").value="";
   if($("gate-result")) $("gate-result").hidden=true;
@@ -501,8 +522,8 @@ function applyPlatform(){
   const p=state.platform, b=$("platform-banner");
   if(p==="unknown"){ b.hidden=true; }
   else { b.hidden=false; b.textContent="Connected unit: "+PLATFORM_LABEL[p]+(p==="entrynav2"
-    ? " — NBT Evo tools (OPT_DEBUG SSH, gauges, coding/FSC) don't apply here. Android Auto (entry-aad) is the supported add-on; root it with its own password first."
-    : " — full toolbox available."); }
+    ? " — Native beta menus and EntryNav2 Android Auto. Confirm the display size."
+    : " — Review firmware and display compatibility below."); }
   for(const sec of document.querySelectorAll('section[data-platform]')){
     if(p!=="unknown" && sec.getAttribute('data-platform')!==p) sec.setAttribute('data-poff','1');
     else sec.removeAttribute('data-poff');
@@ -526,8 +547,10 @@ async function vehicle(action){
     action==="carplay"?"Applying the CarPlay aspect-ratio patch…":"Reading the head unit…";
   try{
     const r=await request(action,body);
+    if(action==="install" || action==="recover") $("lock-recovery").hidden=r.CanRecover!==true;
     if(action==="inspect"){
-      state.identified=pythonBackend ? r.Connected===true : Boolean(r.Version && !r.Fingerprint);
+      clearMenus();
+      state.identified=pythonBackend ? r.Connected===true : Boolean(r.Version && (!r.Fingerprint || r.Fingerprint===fingerprint));
       state.ready=r.Ready===true;
       $("lock-recovery").hidden=r.CanRecover!==true;
       $("idcard").hidden=!state.identified; $("id-fw").textContent=r.Version||"—"; $("id-disp").textContent=r.Display||"—";
@@ -535,6 +558,14 @@ async function vehicle(action){
       const platform=r.Platform||platformOf(r.Version);
       if(state.platform!==platform){state.gateOk=false;$("gate-result").hidden=true;}
       state.platform=platform; showCarplay(); applyPlatform();
+      if(pythonBackend && state.identified && platform!=="unknown"){
+        const entry=platform==="entrynav2";
+        for(const o of $("app-mode").options)o.disabled=(o.value==="entrynav")!==entry;
+        $("app-mode").value=entry?"entrynav":"standard";
+        $("app-mode").disabled=entry;
+        await loadMenus(true);
+        await loadAddons();
+      }
       const vin=(/[A-HJ-NPR-Z0-9]{17}/.exec((r.Version||"")+" "+(r.Result||""))||[])[0]; if(vin){state.vin=vin;$("code-vin").textContent=vin;}
       if(r.Fingerprint && !fingerprint){ fingerprint=r.Fingerprint; $("Fingerprint").value=fingerprint; $("trust").hidden=false;
         $("inspect").querySelector("span:last-child").textContent="Trust & identify"; setPill("run","Confirm key");
@@ -542,7 +573,7 @@ async function vehicle(action){
         $("status").textContent="First contact — confirm the fingerprint, then Trust & identify."; controls(); return; }
     }
     if(r.Pending){ setPill("warn","Pending verification"); }
-    else { const good = r.Ok===true || r.Ready===true || /Installed and verified|full[- ]screen|activation applied|done|OK/i.test(r.Result||""); setPill(good?"ok":"warn", good?"Done":"Checked"); }
+    else { const good = r.Ok===true || r.Ready===true || (r.Ok===undefined && /^Installed and verified/.test(r.Result||"")); setPill(good?"ok":"warn", good?"Done":"Checked"); }
     $("status").textContent=[r.Version,r.Display&&"Display "+r.Display,r.Touch,r.Backup&&"Backup: "+r.Backup,r.Result].filter(Boolean).join("\n")||"Done.";
   }catch(e){ if(e.message==="__NO_ENDPOINT__")return endpointMissing(action==="inspect"?"Identify":action==="carplay"?"Full-screen CarPlay":action==="carplay-activate"?"Activate CarPlay":"That step"); setPill("bad","Error");$("status").textContent=e.message; }
   finally{controls();}
@@ -551,43 +582,71 @@ $("inspect").onclick=()=>vehicle("inspect");
 $("install-bundled").onclick=()=>{
   if(state.ready && confirm("Install BoostDeck, ShiftDeck and MHD Maps? Keep iDrive awake until verification finishes.")) vehicle("install");
 };
-// ---- Apps: unified ID6Apps installer (all packages bundled with this program) ----
-$("app-list").addEventListener("change",()=>controls());
+// ---- Bundled menus ----
+function clearMenus(){
+  $("app-list").replaceChildren();
+  $("addons").replaceChildren();
+  $("app-display").replaceChildren(new Option("Auto (detected)",""));
+  $("app-op").value="install";
+  $("apps-go").querySelector("span:last-child").textContent="Install selected";
+  $("mode-note").textContent="";
+}
+$("app-list").addEventListener("change",e=>{
+  if(e.target.checked && e.target.dataset.tuning==="true" && $("app-op").value==="install"){
+    for(const input of document.querySelectorAll('#app-list input[data-tuning="true"]'))
+      if(input!==e.target)input.checked=false;
+  }
+  controls();
+});
+$("app-display").onchange=controls;
 $("app-op").addEventListener("change",()=>{
+  for(const input of document.querySelectorAll("#app-list input"))input.checked=false;
   $("apps-go").querySelector("span:last-child").textContent =
     $("app-op").value==="uninstall" ? "Uninstall selected" : "Install selected";
   controls();
 });
-$("apps-load").onclick=async()=>{
-  setPill("run","Loading apps"); $("status").textContent="Reading the bundled app packages…";
+$("app-mode").onchange=()=>loadMenus();
+$("apps-load").onclick=()=>loadMenus();
+async function loadMenus(quiet=false){
+  const mode=$("app-mode").value, host=$("app-list");
+  host.replaceChildren();
+  $("mode-note").textContent=mode==="fullscreen"
+    ? "Includes the shared full-screen runtime. Remove standard menus before switching. Select all full-screen apps on removal to also remove the runtime."
+    : mode==="entrynav" ? "Choose the actual panel size. Each app is checked against the connected unit."
+    : "Remove full-screen menus and their runtime before switching to standard.";
   try{
-    const r=await request("apps-catalog");
-    if(!r.Ok){setPill("warn","Check packages");$("status").textContent=r.Result;return;}
-    const sel=$("app-display"); sel.replaceChildren(new Option("Auto (detected)",""));
-    for(const d of (r.Displays||[])) sel.appendChild(new Option(d,d));
-    const host=$("app-list"); host.replaceChildren();
-    for(const a of (r.Apps||[])){
+    const r=await request("apps-catalog",{mode});
+    if(!r.Ok)throw new Error(r.Result);
+    const sel=$("app-display");
+    sel.replaceChildren(new Option(mode==="entrynav"?"Choose panel size":"Auto (detected)",""));
+    for(const d of (r.Displays||[]))sel.appendChild(new Option(d,d));
+    for(const a of r.Apps){
       const row=document.createElement("label"); row.className="approw";
-      row.innerHTML=`<input type="checkbox" value="${esc(a.app)}"><strong>${esc(a.app)}</strong>`
-        +`<span class="tag">${esc(a.package)}</span>`
-        +(a.note?`<span class="hint">${esc(a.note)}</span>`:"");
+      row.innerHTML='<input type="checkbox"><strong></strong><span class="hint"></span>';
+      const input=row.querySelector("input");
+      input.value=a.app;
+      input.dataset.tuning=String(a.tuning);
+      row.querySelector("strong").textContent=a.name||a.app;
+      row.querySelector(".hint").textContent=a.note||"";
       host.appendChild(row);
     }
-    setPill("ok","Apps loaded");
-    $("status").textContent=r.Result+" Tick what you want, pick the operation, then run it.";
-    controls();
-  }catch(e){ if(e.message==="__NO_ENDPOINT__")return endpointMissing("App catalog"); setPill("bad","Error");$("status").textContent=e.message; }
-};
+    if(!quiet){setPill("ok","Apps loaded");$("status").textContent=r.Result;}
+  }catch(e){$("mode-note").textContent=e.message;setPill("bad","Check packages");}
+  finally{controls();}
+}
 $("apps-go").onclick=async()=>{
   const apps=[...document.querySelectorAll("#app-list input:checked")].map(i=>i.value);
   if(!apps.length) return;
   const op=$("app-op").value;
-  if(!confirm((op==="uninstall"?"Uninstall ":"Install ")+apps.join(", ")+"? Existing copies are backed up on the unit first.")) return;
+  const mode=$("app-mode").value;
+  const factoryHud=apps.includes("HudTest") && op==="install";
+  if(factoryHud && !confirm("Confirm this is the reference 340i with its factory windshield HUD. Other configurations are unsupported."))return;
+  if(!confirm((op==="uninstall"?"Uninstall ":"Install ")+apps.join(", ")+" on "+$("Head").value.trim()+" ("+mode+")? Existing copies are backed up first. Keep the car parked."))return;
   setPill("run", op==="uninstall"?"Uninstalling":"Installing");
   $("status").textContent=(op==="uninstall"?"Removing ":"Installing ")+apps.join(", ")+"… keep iDrive on and the cable connected.";
   try{
     const r=await request("apps-"+op,{Head:$("Head").value.trim(),Gateway:$("Gateway").value.trim(),Local:local,
-                                     Key:$("Key").value.trim(),apps,display:$("app-display").value});
+                                     Key:$("Key").value.trim(),apps,mode,factoryHud,display:$("app-display").value});
     setPill(r.Ok?"ok":(r.Blocked?"bad":"warn"), r.Ok?"Done":(r.Blocked?"Blocked":"Checked"));
     $("status").textContent=[r.Result,(r.Log||[]).join("\n")].filter(Boolean).join("\n")||"Done.";
   }catch(e){ if(e.message==="__NO_ENDPOINT__")return endpointMissing("Apps"); setPill("bad","Error");$("status").textContent=e.message; }
@@ -616,29 +675,34 @@ $("code-backup").onclick=()=>codingOp("coding-backup",{},"Backup");
 $("code-fsc").onclick=async()=>{ const r=await codingOp("fsc-selftest",{},"FSC self-test"); if(r)$("code-fsc-state").textContent=r.Ok?"passed ✓":"check"; };
 
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
-function addonBody(id,kit){return {id,kit,Head:$("Head").value.trim(),Key:$("Key").value.trim()};}
-async function addonAction(id,cmd,kit,out){
+function addonBody(id){return {id,brand:$("phone-brand")?.value||"bmw",Head:$("Head").value.trim(),Key:$("Key").value.trim()};}
+async function addonAction(id,cmd,out){
   out.textContent="Working…";
-  try{ const r=await request(cmd,addonBody(id,kit));
+  try{ const r=await request(cmd,addonBody(id));
     out.textContent=[r.Result, r.Backup&&("Backup: "+r.Backup), (r.Warnings||[]).join(" ")].filter(Boolean).join("\n");
   }catch(e){ out.textContent = e.message==="__NO_ENDPOINT__" ? "Add-ons need the backend build (see docs/INTEGRATION.md)." : e.message; }
 }
-$("addons-load").onclick=async()=>{
+$("addons-load").onclick=()=>loadAddons();
+async function loadAddons(){
   try{
     const r=await request("addons-list"); const host=$("addons"); host.replaceChildren();
-    const list=(r.Addons||[]).filter(a=>state.platform==="unknown"||!a.platform||a.platform===state.platform);
+    const list=(r.Addons||[]).filter(a=>a.platform===state.platform);
     for(const a of list){
       const card=document.createElement("div"); card.className="addon";
-      card.innerHTML=`<div class="meta"><h3>${esc(a.name)}</h3><span class="tag${a.ready?'':' pending'}">${a.ready?esc(a.license):'needs verification'}</span></div>`
+      card.innerHTML=`<div class="meta"><h3>${esc(a.name)}</h3><span class="tag${a.ready?'':' pending'}">${a.ready?"Bundled "+esc(a.version):'needs verification'}</span></div>`
         +`<p class="hint">${esc(a.desc)}</p>`
         +`<p class="hint">by ${esc(a.credit)}${a.requires&&a.requires.length?" · requires "+esc(a.requires.join(", ")):""}<br>release: ${esc(a.source)}</p>`
-        +`<label>Kit folder <input class="kit" placeholder="/path/to/staged/${esc(a.id)}"></label>`
         +`<div class="primary-row"><button type="button" class="ai">Install</button><button type="button" class="ar secondary">Remove</button><button type="button" class="as ghost">Status</button></div>`
         +`<output class="ao"></output>`;
-      const kit=card.querySelector(".kit"), out=card.querySelector(".ao");
-      card.querySelector(".ai").onclick=()=>{ if(confirm("Install "+a.name+" over SSH? It backs up on-device first.")) addonAction(a.id,"addon-install",kit.value.trim(),out); };
-      card.querySelector(".ar").onclick=()=>{ if(confirm("Remove "+a.name+"?")) addonAction(a.id,"addon-remove","",out); };
-      card.querySelector(".as").onclick=()=>addonAction(a.id,"addon-status","",out);
+      if(a.id==="idrive-plus-plugins"){
+        const brand=document.createElement("label");
+        brand.innerHTML='Companion app <select id="phone-brand"><option value="bmw">BMW Plus</option><option value="mini">MINI Plus</option><option value="supra">Supra Plus</option></select>';
+        card.querySelector(".primary-row").before(brand);
+      }
+      const out=card.querySelector(".ao");
+      card.querySelector(".ai").onclick=()=>{ if(confirm("Install "+a.name+" over SSH? It backs up on-device first.")) addonAction(a.id,"addon-install",out); };
+      card.querySelector(".ar").onclick=()=>{ if(confirm("Remove "+a.name+"?")) addonAction(a.id,"addon-remove",out); };
+      card.querySelector(".as").onclick=()=>addonAction(a.id,"addon-status",out);
       host.appendChild(card);
     }
     if(!list.length)$("addons").textContent="No add-ons for this platform.";
@@ -655,17 +719,18 @@ async function huRecover(clear){
     : "Reading the head unit's flash-state registers and fault memory. Nothing is being written…";
   try{
     const r=await request(op,{Gateway:$("Gateway").value.trim()});
+    if(r.Ok===false){setPill("warn","Inconclusive");$("status").textContent=r.Result||"No verified result.";return;}
     if(r.NotAnswering){ setPill("bad","HU not answering");
       $("status").textContent=r.Result+"\n\nThe unit is not on the bus — this needs ISTA, not this tool."; return; }
     if(clear){
-      setPill(r.Cleared?"ok":"warn", r.Cleared?"State cleared":"Reset forced");
+      setPill(r.Cleared?"ok":"warn", r.Cleared?"State cleared":"Unconfirmed");
       $("status").textContent=r.Result+(r.Cleared
-        ? "\n\nCHECK THE SCREEN NOW. If it is still dark, the latch was not the cause — reflash via E-Sys."
-        : "\n\nRegisters did not come back clean — this needs an E-Sys reflash.");
+        ? "\n\nCheck the screen while parked. If it stays dark, save the report and arrange diagnosis."
+        : "\n\nThe result could not be verified. Save the diagnostic report and get a qualified assessment before making further changes.");
     } else if(r.Latched){ setPill("warn","Latched flash state");
       $("status").textContent=r.Result+"\n\nThis is the documented black-screen cause. Use “Clear latched state & reset”.";
     } else if(r.Clean){ setPill("ok","Registers clean");
-      $("status").textContent=r.Result+"\n\nThe latch is NOT the problem here. This tool cannot fix the screen — the unit needs an E-Sys reflash (BTLD + SWFL + CAFD).";
+      $("status").textContent=r.Result+"\n\nThe scan found no latched state. Save the report and seek further diagnosis.";
     } else { setPill("warn","Inconclusive"); $("status").textContent=r.Result; }
   }catch(e){ if(e.message==="__NO_ENDPOINT__")return endpointMissing("Recovery"); setPill("bad","Error");$("status").textContent=e.message; }
   finally{controls();}
@@ -686,12 +751,25 @@ $("quit").onclick=async()=>{ try{await request("quit");}catch(e){} setPill("","C
 controls();
 // Self-check on launch: the app validates its own environment before you touch a car.
 (async()=>{ try{
+  if(pythonBackend){
+    const info=await request("bundle-info");
+    if(!info.Ok){setPill("bad","Check bundle");$("status").textContent=info.Result;return;}
+    $("ver").textContent=info.Version;
+    $("bundle-info").hidden=false;
+    $("bundle-label").textContent=info.Apps.length+" native apps and "+info.Addons.length+" community add-ons included";
+    $("bundle-version").textContent="iDriveDeck "+info.Upstream.slice(0,8)+" · Full-screen and EntryNav2 "+info.Release;
+    for(const a of [...info.Apps,...info.Addons]){
+      const li=document.createElement("li");
+      li.textContent=a.name+" · "+(a.note || a.version+" · "+a.platform);
+      $("bundle-apps").appendChild(li);
+    }
+  }
   const r=await request("selfcheck");
   const w=r.Warnings||[];
   setPill(r.Ok?"ok":"warn", r.Ok?"Self-check OK":"Check setup");
   $("status").textContent = r.Ok
     ? "Self-check passed. Plug in the ENET cable and press “Find my car”."
     : "Setup needs attention:\n• "+w.join("\n• ");
-}catch(e){ /* gauge-only build without the backend: keep the default prompt */ } })();
+}catch(e){ if(pythonBackend){setPill("bad","Check setup");$("status").textContent=e.message;} } })();
 </script>
 </html>

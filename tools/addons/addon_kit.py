@@ -1,29 +1,10 @@
 #!/usr/bin/env python3
-"""
-addon_kit.py - TunedByWali reusable add-on installer for NBT-Evo / EntryNav2.
-
-Installs community HU add-ons (Android Auto, the AA main-menu tile, iDrive Plus
-plugins, EntryNav2 AA) over the root SSH the toolbox enables - deploy, back up,
-boot-hook, verify, and cleanly remove. It adapts each project's USB install flow
-to a direct SSH push (no USB stick needed).
-
-NO third-party binaries are redistributed here. Each add-on is installed from a
-*kit* directory you stage from that project's own release (see addons.json
-`source`). The manifest encodes the known, published install steps; the files
-come from the author. Credits and licenses: ../../NOTICES.md.
-
-CLI (also importable by toolbox.py):
-    python -I addon_kit.py list
-    python -I addon_kit.py status  --id <id> --head <ip> [--key K]
-    python -I addon_kit.py install --id <id> --kit <dir> --head <ip> [--key K]
-    python -I addon_kit.py remove  --id <id> --head <ip> [--key K]
-
-Safety: install always backs up every target path first (timestamped, on-device),
-writes a removal marker, and refuses to proceed if the kit is incomplete or SSH
-is unreachable. Nothing is written without a complete kit and a reachable unit.
-"""
+"""Install the versioned community kits included with the Toolbox."""
 from __future__ import annotations
 import argparse
+import hashlib
+import tempfile
+import zipfile
 import json
 import re
 import secrets
@@ -33,6 +14,9 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+import bundle
+
 MANIFEST = HERE / "addons.json"
 MARK_DIR = "/var/opt/tbw-addons"  # on-device: install markers + backup pointers
 
@@ -92,6 +76,9 @@ def _upload_tree(head, key, kit: Path, dest: str) -> tuple[bool, str]:
             if (not p.is_file() or _ssh(head, key, f"mkdir -p {shlex.quote(parent)}")[0] != 0
                     or _put(head, key, p, rpath) != 0):
                 return False, rel
+            rc, digest, _ = _ssh(head, key, "sha256sum " + shlex.quote(rpath))
+            if rc or digest.split()[:1] != [hashlib.sha256(p.read_bytes()).hexdigest()]:
+                return False, rel
     return True, base
 
 
@@ -115,17 +102,22 @@ def _hu_platform(head, key) -> tuple[str, str]:
         return "nbt_evo", fw
     if "ENTRYEVO" in f or "ENTRYNAV" in f or "HU_ENTRY" in f:
         return "entrynav2", fw
+    if "LINUX" in f and "ARM" in f:
+        rc, _, _ = _ssh(head, key, "test -d /opt/hmi/data/ro/Plugins && test -f /opt/hmi/lib/libAppFramework.A.so")
+        if rc == 0:
+            return "entrynav2", fw
     return "unknown", fw
 
 
 # ---------------------------------------------------------------- list/status
 def do_list(_a) -> dict:
     items = []
+    versions = bundle.manifest()["releases"]
     for aid, m in _load().get("addons", {}).items():
         items.append({
             "id": aid, "name": m.get("name", aid), "desc": m.get("desc", ""),
             "license": m.get("license", "?"), "credit": m.get("credit", ""),
-            "requires": m.get("requires", []), "needs_kit": True,
+            "requires": m.get("requires", []), "needs_kit": False, "version": versions[aid],
             "platform": m.get("platform", "nbt_evo"),
             "source": m.get("source", ""), "ready": bool(m.get("steps")),
         })
@@ -148,7 +140,72 @@ def do_status(a) -> dict:
 
 
 # -------------------------------------------------------------------- install
+def unpack_kit(aid, folder):
+    """Verify the whole release before writing any kit files to the private temp folder."""
+    with bundle.archive(f"community/{aid}.zip") as z:
+        for name in z.namelist():
+            if not all(re.fullmatch(r"[a-zA-Z0-9_.-]+", part) and part not in (".", "..")
+                       for part in name.split("/")):
+                raise ValueError(f"Unexpected path in {aid}.")
+            dest = folder / name
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            with dest.open("xb") as f:
+                f.write(z.read(name))
+    # These two upstream USB recipes locate their input using /mnt/umass*.
+    # Redirect only that lookup to the directory staged by the toolbox.
+    if aid in ("aa-menu-tile", "idrive-plus-plugins"):
+        tile = aid == "aa-menu-tile"
+        script = folder / ("install-boot.sh" if tile else "00-installa.sh")
+        text = script.read_text(encoding="utf-8")
+        start = text.index('U=""\nfor d in /mnt/umass*')
+        end = text.index("W=/opt/conn/" if tile else "P=/opt/hmi/", start)
+        text = text[:start] + ('S=.\n' if tile else 'U=.\n') + text[end:]
+        if not tile:
+            text = text.replace('/mnt/$U/', './')
+        script.write_bytes(text.encode())
+
+
 def do_install(a) -> dict:
+    if not _load().get("addons", {}).get(a.id):
+        return {"Ok": False, "Result": "Unknown add-on."}
+    if a.kit:
+        return _install(a, Path(a.kit))
+    try:
+        with tempfile.TemporaryDirectory() as folder:
+            kit = Path(folder)
+            unpack_kit(a.id, kit)
+            return _install(a, kit)
+    except (OSError, KeyError, ValueError, zipfile.BadZipFile) as exc:
+        return {"Ok": False, "Result": f"Cannot prepare the bundled add-on. {exc}"}
+
+
+def _run_steps(a, m, stage, backup, removing=False):
+    log = []
+    brand = getattr(a, "brand", "bmw")
+    if brand not in ("bmw", "mini", "supra"):
+        return False, ["Unknown iDrive Plus companion."]
+    rc, _, err = _ssh(a.head, a.key, m["remount"])
+    if rc:
+        return False, [err or "Could not mount the installation volume."]
+    ok = True
+    nonce = secrets.token_hex(8)
+    try:
+        for raw in m["remove_steps" if removing else "steps"]:
+            remote = raw.format(stage=shlex.quote(stage), backup=shlex.quote(backup),
+                                mark=MARK_DIR, id=a.id, nonce=nonce, brand=brand)
+            rc, out, err = _ssh(a.head, a.key, remote, timeout=60)
+            log.append((out or err or f"Step returned {rc}")[-600:])
+            if rc:
+                ok = False
+                break
+    finally:
+        if _ssh(a.head, a.key, m["restore_mount"])[0]:
+            ok = False
+            log.append("Could not confirm read-only mount. Inspect the unit before restarting.")
+    return ok, log
+
+
+def _install(a, kit) -> dict:
     data = _load().get("addons", {})
     m = data.get(a.id)
     if not m:
@@ -158,12 +215,11 @@ def do_install(a) -> dict:
                 "Result": f"'{a.id}' has no verified install steps yet. Add them to addons.json "
                           "after confirming on a reference car. Nothing was written."}
 
-    kit = Path(a.kit) if a.kit else None
     files = m.get("files", [])
     if not kit or not kit.is_dir():
         return {"Ok": False, "Result": f"Stage this add-on's release into a kit folder and pass --kit. "
                                         f"Expected files: {', '.join(files) or '(see addons.json source)'}"}
-    missing = [f for f in files if not (kit / f).exists() or (kit / f).is_symlink()]
+    missing = [f for f in files if not (kit / f).is_file() or (kit / f).is_symlink()]
     if missing:
         return {"Ok": False, "Result": f"Kit is incomplete; missing: {', '.join(missing)}. "
                                         f"Download them from {m.get('source','the project release')}."}
@@ -197,8 +253,7 @@ def do_install(a) -> dict:
     bdir = f"{MARK_DIR}/{operation}"
     needs_stage_for_removal = any("{stage}" in step for step in m.get("remove_steps", []))
     stage = f"{bdir}/kit" if needs_stage_for_removal else f"/tmp/tbw-{operation}"
-    _ssh(a.head, a.key, m.get("remount", "mount -o remount rw /net/hu-omap/fs/sda0 2>/dev/null; true"))
-    rc, _, _ = _ssh(a.head, a.key, f"mkdir -p {MARK_DIR} && mkdir {bdir} && mkdir {stage}")
+    rc, _, _ = _ssh(a.head, a.key, f"umask 077 && mkdir -p {MARK_DIR} && mkdir {bdir} && mkdir {stage}")
     if rc != 0:
         return {"Ok": False, "Result": "Could not create an on-device workspace/backup; aborted before writing."}
     for p in m.get("backup_paths", []):
@@ -218,16 +273,11 @@ def do_install(a) -> dict:
             if _put(a.head, a.key, kit / f, f"{stage}/{Path(f).name}") != 0:
                 return {"Ok": False, "Backup": bdir, "Result": f"Upload of {f} failed; nothing installed."}
 
-    # 3) run verified install steps
-    ok, log = True, []
-    for raw in m["steps"]:
-        remote = raw.format(stage=shlex.quote(stage), backup=shlex.quote(bdir))
-        rc, out, err = _ssh(a.head, a.key, remote, timeout=60)
-        log.append(f"$ {remote}\n{out or err}".strip())
-        if rc != 0:
-            ok = False
-            log.append(f"! step failed rc={rc}")
-            break
+    if m.get("preflight"):
+        rc, out, err = _ssh(a.head, a.key, m["preflight"].format(stage=shlex.quote(stage)), timeout=70)
+        if rc or "@block|" in out + err or "@ok|" not in out + err:
+            return {"Ok": False, "Blocked": True, "Result": "Compatibility not confirmed. " + (out + err)[-600:]}
+    ok, log = _run_steps(a, m, stage, bdir)
 
     # 4) record install marker
     if ok:
@@ -235,7 +285,7 @@ def do_install(a) -> dict:
 
     return {"Ok": ok, "Backup": bdir, "Warnings": warnings,
             "Result": (f"{m.get('name', a.id)} installed. Restart iDrive (hold power ~30s) and verify on the car."
-                       if ok else f"Install step failed; restore from the backup at {bdir}."),
+                       if ok else f"Install stopped. Check backup {bdir}. " + (log[-1] if log else "")),
             "Log": log}
 
 
@@ -262,14 +312,12 @@ def do_remove(a) -> dict:
         stage = f"{backup}/kit/payload"
         if _ssh(a.head, a.key, f"test -d {shlex.quote(stage)}")[0] != 0:
             return {"Ok": False, "Backup": backup, "Result": "The saved removal kit is missing."}
-    _ssh(a.head, a.key, m.get("remount", "mount -o remount rw /net/hu-omap/fs/sda0 2>/dev/null; true"))
-    ok, log = True, []
-    for raw in steps:
-        rc, out, err = _ssh(a.head, a.key, raw.format(mark=MARK_DIR, stage=stage), timeout=60)
-        log.append(f"$ {raw}\n{out or err}".strip())
-        if rc != 0:
-            ok = False
-            break
+    if a.id == "nbt-aad":
+        for dependency in ("aa-menu-tile", "idrive-plus-plugins"):
+            rc, _, _ = _ssh(a.head, a.key, f"test ! -f {MARK_DIR}/{dependency}.installed")
+            if rc:
+                return {"Ok": False, "Result": f"Remove {dependency} before removing Android Auto."}
+    ok, log = _run_steps(a, m, stage, status["Backup"], removing=True)
     if ok:
         ok = _ssh(a.head, a.key, f"rm -f {MARK_DIR}/{shlex.quote(a.id)}.installed")[0] == 0
     return {"Ok": ok, "Result": (f"{m.get('name', a.id)} removed; restart iDrive to finish."

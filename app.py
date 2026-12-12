@@ -37,6 +37,7 @@ INDEX = BASE / "source" / "index.html"
 sys.path.insert(0, str(TOOLS))
 for sub in ("addons", "coding", "apps"):
     sys.path.insert(0, str(TOOLS / sub))
+import bundle
 import toolbox  # noqa: E402  (the shared OPS live here)
 
 MAX_REQUEST_BYTES = 64 * 1024
@@ -86,6 +87,13 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, page, "text/html; charset=utf-8")
             except OSError:
                 self._send(500, b"index.html not found next to the app", "text/plain")
+        elif self.path in {self.server.prefix + "phone/" + brand + "Plus.zip"
+                           for brand in ("BMW", "MINI", "Supra")}:
+            try:
+                data = bundle.read(self.path.removeprefix(self.server.prefix))
+                self._send(200, data, "application/zip")
+            except (KeyError, OSError, ValueError):
+                self._reply(500, "The bundled companion failed verification.")
         else:
             self._reply(404, "Not found.")
 

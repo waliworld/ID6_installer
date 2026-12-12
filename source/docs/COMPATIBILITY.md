@@ -1,3 +1,5 @@
+> For the current Toolbox, see [platforms](../../docs/PLATFORMS.md) and [active release profiles](../../packages/profiles.json). The tables below describe earlier development builds.
+
 # Dashboard compatibility
 
 Match the reported firmware and both SHA-256 hashes before using the dashboard package. The desktop installers also check the display and generate layouts for 800 × 480, 960 × 480, 1280 × 480, 1440 × 540, and 1920 × 720. The raw dashboard ZIP uses the 1280 × 480 layout.

@@ -1,4 +1,6 @@
 """Exercise a Python or standalone toolbox with local HTTP only."""
+import io
+import zipfile
 import json
 import queue
 import subprocess
@@ -62,7 +64,24 @@ def check(command):
                 raise AssertionError("Toolbox served the page without its session path")
             data, _ = call("apps-catalog", b"{}", headers=same_origin)
             catalog = json.loads(data)
-            assert catalog["Ok"] and len(catalog["Apps"]) >= 9, catalog
+            assert catalog["Ok"] and len(catalog["Apps"]) == 13, catalog
+            for mode in ("fullscreen", "entrynav"):
+                data, _ = call("apps-catalog", json.dumps({"mode": mode}).encode(), headers=same_origin)
+                variants = json.loads(data)
+                assert variants["Ok"] and len(variants["Apps"]) == 12, variants
+            data, _ = call("bundle-info", b"{}", headers=same_origin)
+            info = json.loads(data)
+            assert info["Ok"] and info["Apps"] == catalog["Apps"], info
+            assert len(info["Addons"]) == 4 and all(a["version"] and not a["needs_kit"]
+                                                  for a in info["Addons"]), info
+            assert info["Version"].encode() in page
+            for brand in ("BMW", "MINI", "Supra"):
+                data, _ = call(f"phone/{brand}Plus.zip")
+                with zipfile.ZipFile(io.BytesIO(data)) as phone:
+                    assert phone.testzip() is None
+                    assert "NOTICE.txt" in phone.namelist() and "LICENSE.md" in phone.namelist()
+                    assert any(f.startswith(brand) and f.endswith(".apk") for f in phone.namelist())
+            call("phone/other.zip", status=404)
             call("quit", b"{}", headers=same_origin)
             assert child.wait(timeout=10) == 0
         finally:

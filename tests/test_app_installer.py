@@ -39,6 +39,8 @@ class AppInstallerTest(unittest.TestCase):
             live = self.plugins / name
             live.mkdir()
             (live / "prior").write_text(name)
+            with apps.bundle.archive("dashboard.zip") as z:
+                (live / f"{name}.manifest").write_bytes(z.read(f"{name}/{name}.manifest"))
 
     def ssh(self, _head, _key, command):
         self.commands.append(command)
@@ -129,6 +131,56 @@ class AppInstallerTest(unittest.TestCase):
         self.assertFalse(apps.install(self.body)["Ok"])
         self.assertFalse(self.backups.exists())
         self.assert_old_apps()
+
+    def test_incomplete_bundle_never_replaces_apps(self):
+        import zipfile
+        folder = self.root / "partial"
+        folder.mkdir()
+        shutil.copyfile(apps.PACKAGES / "bundle.json", folder / "bundle.json")
+        with zipfile.ZipFile(apps.PACKAGES / "dashboard.zip") as src, \
+                zipfile.ZipFile(folder / "dashboard.zip", "w") as dst:
+            for entry in src.infolist():
+                if not entry.filename.endswith("/boostdeck-collector-qnx"):
+                    dst.writestr(entry, src.read(entry))
+        with patch.object(apps, "PACKAGES", folder):
+            self.assertFalse(apps.install(self.body)["Ok"])
+            self.assertFalse(self.writes)
+            self.assert_old_apps()
+            self.assertTrue(apps.uninstall(self.body)["Ok"])
+
+    def test_gateway_is_staged_and_preserved(self):
+        gateway = self.plugins / "BoostDeck/gateway-ip.txt"
+        self.assertTrue(apps.install(dict(self.body, Gateway="169.254.42.3"))["Ok"])
+        self.assertEqual(gateway.read_text().strip(), "169.254.42.3")
+        self.assertTrue(apps.install(self.body)["Ok"])
+        self.assertEqual(gateway.read_text().strip(), "169.254.42.3")
+
+    def test_unsupported_selections_do_not_write(self):
+        for body in ({"apps": ["MhdMaps", "MgFlasher"]}, {"apps": ["HudTest"]},
+                     {"mode": "entrynav"}, {"mode": "fullscreen"}, {"Gateway": "invalid"}):
+            self.assertFalse(apps.install({**self.body, **body})["Ok"], body)
+        self.assertFalse(self.writes)
+
+    def test_fullscreen_installs_runtime_and_rejects_standard_overlap(self):
+        self.assertTrue(apps.uninstall(self.body)["Ok"])
+        selection = dict(self.body, mode="fullscreen")
+        result = apps.install(selection)
+        self.assertTrue(result["Ok"], result)
+        self.assertEqual((self.plugins / "ID6LibraryLab/panel.txt").read_text().strip(), "1280x480")
+        self.assertFalse(apps.install(self.body)["Ok"])
+        self.assertTrue(apps.uninstall(selection)["Ok"])
+        self.assertTrue((self.plugins / "ID6LibraryLab").exists())
+        all_names = [app["app"] for app in apps.menus.items("fullscreen")]
+        self.assertTrue(apps.uninstall(dict(selection, apps=all_names))["Ok"])
+        self.assertFalse((self.plugins / "ID6LibraryLab").exists())
+
+    def test_conflicting_connector_is_detected(self):
+        directory = self.plugins / "Earlier"
+        directory.mkdir()
+        manifest = (self.plugins / "BoostDeck/BoostDeck.manifest").read_text()
+        (directory / "Earlier.manifest").write_text(manifest.replace("BoostDeck", "Earlier"))
+        self.assertFalse(apps.install(self.body)["Ok"])
+        self.assertFalse(self.writes)
 
     def test_existing_lock_blocks_removal(self):
         lock = self.backups / ".tbw-lock"

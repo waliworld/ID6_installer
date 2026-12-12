@@ -1,28 +1,13 @@
 #!/usr/bin/env python3
-"""
-app_installer.py - the single ID6Apps installer for the TBW toolbox.
-
-One installer for every app, taken straight from the packages vendored in this
-repo (packages/*.zip) - nothing to download or stage. Covers what the upstream
-desktop installer does:
-
-  * app catalog discovered from the packages (9 apps today, new ones auto-appear)
-  * firmware profile matching (framework SHA-256 pairs, COMPATIBILITY.md)
-  * display-aware layout generation for 800x480, 960x480, 1280x480, 1440x540,
-    1920x720 and validated custom sizes (layout logic ported from display.go)
-  * select any subset to INSTALL or UNINSTALL
-  * on-device backup, upload verified by hash read-back, and a parked restart
-
-Safety: reuses the toolbox's platform guard (an NBT Evo package can't land on an
-EntryNav2) and refuses unless the ID5 Plugins directory is writable.
-"""
+"""Install reviewed standard, full-screen and EntryNav2 menus from the offline Toolbox."""
 from __future__ import annotations
 import hashlib
 import json
 import re
 import secrets
 import shlex
-import stat
+import ipaddress
+from xml.etree import ElementTree as ET
 import sys
 import tempfile
 import zipfile
@@ -35,74 +20,37 @@ PLUGINS = "/var/opt/hmi/data/ID5/Plugins"
 BACKUPS = PLUGINS.rsplit("/", 1)[0] + "/PluginBackups"
 
 sys.path.insert(0, str(HERE.parent / "addons"))
+sys.path.insert(0, str(HERE.parent))
+sys.path.insert(0, str(HERE))
+import bundle
+import menus
+import entrynav
 import addon_kit as ak  # shared ssh/put/platform helpers - one implementation
 
-# ---- firmware profiles: installer-eligible pairs (source/docs/COMPATIBILITY.md)
-PROFILES = {
-    "N18032I": ("93f4c7ab7e59c0adf7923b9b491de06165ba9d97bbe7412292e7ddc418ca2123",
-                "64ba154c68c772f9ca779fc18507f5b34715be58ded4a198b8a62b90d16c3ee0"),
-    "N18092I": ("93f4c7ab7e59c0adf7923b9b491de06165ba9d97bbe7412292e7ddc418ca2123",
-                "64ba154c68c772f9ca779fc18507f5b34715be58ded4a198b8a62b90d16c3ee0"),
-    "P18362I": ("d9c674c210272e8f07473e73e59ed8f23d984d4d30162971bedb56d21c682b28",
-                "896d9de22fa85f7f5aa4fc2a0e62003c63c41c47186b06f39a2fd4fee06fa5d5"),
-    "V20153I": ("085b7f2a9f96734be51621a70a04c24d01525eb5e9852f45c845a7d2f4ae4c67",
-                "56705e56c349d9ae57a7782bd39b795cfc01391ba8ff155046f32fbe8ffad2cb"),
-    "Y24073J": ("ef2488b007d592301d8f21d9aa60771ad552d06b5e97c29e7813e3946644d820",
-                "cb0e488d1ebe2e30de87bb56f0e93d6a2d76b44309b0b47fef5b0b7cec048973"),
-}
+PROFILES = menus.profiles()
 APP_FW = "/opt/hmi/ID5/lib/libAppFramework.A.so"
 CORE_FW = "/opt/hmi/ID5/lib/libCoreFramework.A.so"
 LM_SCREEN = "/opt/sys/bin/LayerManagerControl get screen 0"
 
-PRESET_DISPLAYS = ["800x480", "960x480", "1280x480", "1440x540", "1920x720"]
-# Apps whose packaged layout is 1280x480-only (bitmap canvas, no reflow).
-WIDE_ONLY = {"RoadJet", "BEAMer"}
-NOTES = {
-    "Bootmod3Suite": "beta - CustomROM tunes; burble presets need HSFZ",
-    "XDriveControl": "experimental - DSC-dependent, needs HSFZ",
-    "HudTest": "targets the reference 340i factory HUD",
-    "RoadJet": "requires a 1280x480 display",
-    "BEAMer": "requires a 1280x480 display",
-}
-
-_PROP = re.compile(rb'<property id="(9|10|20|21)" value="([0-9]+)"')
-_COMPONENT = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*")
+PRESET_DISPLAYS = menus.DISPLAYS
 
 
-# ------------------------------------------------------------------ catalog
-def catalog(_body=None) -> dict:
-    """Discover every installable app from the vendored packages."""
-    apps = []
-    errors = []
-    seen = set()
-    for z in sorted(PACKAGES.glob("*.zip")):
-        try:
-            with zipfile.ZipFile(z) as zf:
-                names = zf.namelist()
-        except (OSError, zipfile.BadZipFile):
-            errors.append(f"{z.name} could not be read.")
-            continue
-        names_set = set(names)
-        tops = {n.split("/")[0] for n in names if "/" in n}
-        for d in sorted(tops):
-            if f"{d}/{d}.manifest" not in names_set:
-                continue  # not an app folder (source/, docs, ...)
-            files = [n for n in names if n.startswith(d + "/") and not n.endswith("/")]
-            if (not _COMPONENT.fullmatch(d) or d in seen or len(set(files)) != len(files)
-                    or any(not _COMPONENT.fullmatch(n.split("/", 1)[1]) for n in files)):
-                errors.append(f"{z.name} has an invalid or duplicate app directory: {d}.")
-                continue
-            seen.add(d)
-            apps.append({
-                "app": d, "package": z.name, "files": sorted(files),
-                "wide_only": d in WIDE_ONLY, "note": NOTES.get(d, ""),
-            })
-    summary = f"{len(apps)} apps available from {len(set(a['package'] for a in apps))} packages."
-    return {"Ok": bool(apps) and not errors, "Apps": apps, "Displays": PRESET_DISPLAYS,
-            "Result": " ".join([summary, *errors])}
+def catalog(body=None) -> dict:
+    mode = (body or {}).get("mode", "standard")
+    try:
+        apps = list(menus.items(mode))
+        index = bundle.manifest(PACKAGES)
+        for file in {a["package"] for a in apps}:
+            bundle.read(file, PACKAGES)
+        displays = menus.ENTRY_DISPLAYS if mode == "entrynav" else PRESET_DISPLAYS
+        return {"Ok": True, "Apps": apps, "Displays": displays, "Mode": mode,
+                "Version": bundle.VERSION, "Upstream": index["commit"],
+                "Release": index["releases"]["variants"],
+                "Result": f"{len(apps)} menus bundled for this format."}
+    except (KeyError, OSError, ValueError) as e:
+        return {"Ok": False, "Apps": [], "Result": str(e)}
 
 
-# ------------------------------------------------------- layout generation
 def parse_display(value: str) -> tuple[int, int] | None:
     if not isinstance(value, str):
         return None
@@ -116,33 +64,6 @@ def parse_display(value: str) -> tuple[int, int] | None:
     return w, h
 
 
-def scale_layout(xml: bytes, app: str, w: int, h: int) -> bytes:
-    """Port of display.go scaleLayout: the packaged XML uses a 1280x480 canvas.
-    Scale only explicit geometry (property ids 9/10 = size, 20/21 = position)."""
-    if (w, h) == (1280, 480):
-        return xml
-    x_scale, y_scale = w, h
-    if app in ("ShiftDeck", "MhdMaps"):
-        # fit the bitmap canvas inside the panel without stretching it
-        x_scale = min(x_scale, h * 1280 // 480)
-        y_scale = min(y_scale, w * 480 // 1280)
-
-    def repl(mo):
-        pid = mo.group(1).decode()
-        val = int(mo.group(2))
-        if pid in ("9", "20"):
-            val = (val * x_scale + 640) // 1280
-            if pid == "20":
-                val += (w - x_scale) // 2
-        else:
-            val = (val * y_scale + 240) // 480
-            if pid == "21":
-                val += (h - y_scale) // 2
-        return b'<property id="%s" value="%d"' % (pid.encode(), val)
-
-    return _PROP.sub(repl, xml)
-
-
 # -------------------------------------------------------------- compat read
 def compat(body: dict) -> dict:
     head, key = body.get("Head") or body.get("head"), body.get("Key") or body.get("key")
@@ -152,6 +73,13 @@ def compat(body: dict) -> dict:
         return {"Ok": False, "Result": f"Could not authenticate to root@{head} with OpenSSH. "
                                         "Check the address and your SSH key or agent."}
     plat, fw = ak._hu_platform(head, key)
+    if plat in ("unknown", "entrynav2"):
+        release = entrynav.identify(head, key, _remote_hash)
+        if plat == "entrynav2" or release:
+            return {"Ok": bool(release), "Connected": True, "Platform": "entrynav2",
+                    "Firmware": fw or "EntryNav2", "Release": release,
+                    "Result": f"EntryNav2 beta {release}. Select the exact display size." if release
+                    else "EntryNav2 connected. These native menus require a matching framework pair."}
     if plat != "nbt_evo":
         return {"Ok": False, "Connected": True, "Platform": plat, "Firmware": fw or None,
                 "Result": f"Connected over SSH. App installation requires NBT Evo (detected: {plat})."}
@@ -160,7 +88,7 @@ def compat(body: dict) -> dict:
     for label, path in (("app", APP_FW), ("core", CORE_FW)):
         hashes[label] = _remote_hash(head, key, path)
     name = None
-    m = re.search(r"NBTevo_([A-Za-z][0-9]{5}[A-Za-z])", fw or "")
+    m = re.search(r"NBTevo_([A-Za-z][0-9]{5}[A-Za-z])\b", fw or "", re.I)
     if m:
         name = m.group(1).upper()
     matched = bool(name and PROFILES.get(name) == (hashes["app"], hashes["core"]))
@@ -184,34 +112,36 @@ def _remote_hash(head, key, path: str) -> str | None:
     return out.split()[0].lower() if rc == 0 and out else None
 
 
-def _extract(app: dict, dest: Path) -> list[tuple[Path, bool]]:
-    out = []
-    with zipfile.ZipFile(PACKAGES / app["package"]) as zf:
-        for n in app["files"]:
-            info = zf.getinfo(n)
-            mode = info.external_attr >> 16
-            if stat.S_IFMT(mode) not in (0, stat.S_IFREG):
-                raise ValueError(f"Invalid file type in {app['package']}: {n}.")
-            t = dest / n.split("/", 1)[1]
-            t.write_bytes(zf.read(info))
-            out.append((t, bool(mode & 0o111)))
-    return out
-
-
-def _selected(body: dict) -> list[dict]:
-    want = body.get("apps") or body.get("Apps") or []
-    if isinstance(want, str):
-        want = [w.strip() for w in want.split(",") if w.strip()]
-    if not isinstance(want, list) or not want or any(not isinstance(w, str) for w in want):
-        raise ValueError("Select at least one app.")
-    available = catalog()
-    if not available["Ok"]:
-        raise ValueError(available["Result"])
-    known = {a["app"]: a for a in available["Apps"]}
-    unknown = set(want) - known.keys()
-    if unknown:
-        raise ValueError(f"Unknown apps: {', '.join(sorted(unknown))}.")
-    return [known[w] for w in dict.fromkeys(want)]
+def _conflicts(head, key, payloads):
+    connectors = {ET.fromstring(files[name + ".manifest"]).findtext(
+        "config/dependencies/pluginAppConnector/id"): name for name, files in payloads.items()}
+    rc, out, _ = ak._ssh(head, key,
+        f'for f in {shlex.quote(PLUGINS)}/*/*.manifest; do '
+        'test -f "$f" || continue; echo "TBW-MANIFEST"; cat "$f" || exit 1; echo; done')
+    if rc:
+        return "Could not check for existing plugin conflicts."
+    for raw in out.split("TBW-MANIFEST"):
+        if not raw.strip():
+            continue
+        try:
+            config = ET.fromstring(raw.strip())
+        except ET.ParseError:
+            return "An installed manifest is unreadable. Review the existing apps first."
+        name = config.findtext("name") or ""
+        connector = config.findtext("config/dependencies/pluginAppConnector/id")
+        if name in payloads:
+            if connectors.get(connector) != name:
+                return f"Unexpected connector for {name}. Check the existing installation."
+            continue
+        if connector in connectors:
+            return f"{name} already uses connector {connector}. Remove the conflict first."
+        if ((name.startswith("ID6Full") or name == menus.LIBRARY) and menus.LIBRARY not in payloads
+                or name in menus.MENUS and menus.LIBRARY in payloads):
+            return "Remove the other menu format before switching between standard and full-screen."
+        selected = {n.removeprefix("ID6Full") for n in payloads}
+        if name.removeprefix("ID6Full") in menus.TUNING and selected & menus.TUNING:
+            return f"Remove {name} before switching tuning suites."
+    return ""
 
 
 def _workspace(head, key, backup: str) -> bool:
@@ -263,6 +193,11 @@ for name in "$@"; do
         rmdir "$lock"
         exit 1
     fi
+    if [ -d "$live" ] && { [ ! -f "$live/$name.manifest" ] || [ -L "$live/$name.manifest" ]; }; then
+        echo "Unrecognized app directory: $live" >&2
+        rmdir "$lock"
+        exit 1
+    fi
     if [ "$operation" = install ] && [ ! -d "$staged/$name" ]; then
         echo "Missing staging directory for $name." >&2
         rmdir "$lock"
@@ -279,6 +214,10 @@ for name in "$@"; do
         continue
     fi
     if [ "$operation" = install ]; then
+        if [ -f "$backup/$name/gateway-ip.txt" ] && [ ! -L "$backup/$name/gateway-ip.txt" ] &&
+           [ ! -e "$staged/$name/gateway-ip.txt" ]; then
+            cp "$backup/$name/gateway-ip.txt" "$staged/$name/" || exit 1
+        fi
         mv "$staged/$name" "$live" || exit 1
     fi
     changed="$changed $name"
@@ -302,7 +241,7 @@ def _publication_error(backup: str, rc: int, error: str) -> dict:
 def install(body: dict) -> dict:
     head, key = body.get("Head") or body.get("head"), body.get("Key") or body.get("key")
     try:
-        chosen = _selected(body)
+        chosen = menus.plan(body)
     except ValueError as e:
         return {"Ok": False, "Result": str(e)}
 
@@ -310,11 +249,16 @@ def install(body: dict) -> dict:
     if not c["Ok"]:
         return {"Ok": False, "Blocked": True, "Compat": c, "Result": c["Result"]}
 
+    mode = body.get("mode", "standard")
+    if mode == "entrynav":
+        return entrynav.change(body, chosen, c, _remote_hash)
+    if c.get("Platform") != "nbt_evo":
+        return {"Ok": False, "Result": "This format requires NBT Evo."}
     disp = body.get("display") or c.get("Display")
     wh = parse_display(disp)
-    if not wh:
+    if not wh or f"{wh[0]}x{wh[1]}" not in PRESET_DISPLAYS:
         return {"Ok": False, "Result": "Select the head unit's display size. Supported sizes: "
-                                        + ", ".join(PRESET_DISPLAYS) + ", or a valid custom resolution."}
+                                        + ", ".join(PRESET_DISPLAYS) + "."}
     w, h = wh
     if c.get("Display") and parse_display(c["Display"]) != wh:
         return {"Ok": False, "Result": f"The selected display {w}x{h} does not match the detected {c['Display']}."}
@@ -322,23 +266,40 @@ def install(body: dict) -> dict:
     if bad:
         return {"Ok": False, "Result": f"{', '.join(bad)} require a 1280x480 display. Deselect them to continue."}
 
-    names = [app["app"] for app in chosen]
+    names = menus.native_dirs(chosen, mode)
+    gateway = str(body.get("Gateway") or body.get("gateway") or "").strip()
+    if gateway:
+        try:
+            address = ipaddress.IPv4Address(gateway)
+            if (not address.is_private or address.is_loopback or address.is_multicast
+                    or address.is_unspecified or address.is_reserved or gateway == head):
+                raise ValueError
+        except ValueError:
+            return {"Ok": False, "Result": "Enter a separate local IPv4 diagnostic gateway address."}
+    if "HudTest" in names and (c.get("Firmware") != "N18032I" or c.get("Display") != "1280x480"
+                              or gateway != "169.254.21.3" or body.get("factoryHud") is not True):
+        return {"Ok": False, "Result": "HUD Gauges requires the confirmed reference 340i factory HUD, "
+                                        "N18032I, 1280x480 and reference gateway."}
     backup = f"{BACKUPS}/apps.{secrets.token_hex(8)}"
     staging = f"{backup}/.staged"
     log = []
     with tempfile.TemporaryDirectory() as tmp:
         prepared = {}
         try:
-            for app in chosen:
-                name = app["app"]
+            payloads = menus.prepare(chosen, mode, f"{w}x{h}", gateway, PACKAGES)
+            for name, contents in payloads.items():
                 folder = Path(tmp) / name
                 folder.mkdir()
-                prepared[name] = _extract(app, folder)
-                xml = folder / f"{name}.xml"
-                if xml.exists():
-                    xml.write_bytes(scale_layout(xml.read_bytes(), name, w, h))
-        except (OSError, ValueError, KeyError, RuntimeError, zipfile.BadZipFile) as e:
+                prepared[name] = []
+                for filename, data in contents.items():
+                    path = folder / filename
+                    path.write_bytes(data)
+                    prepared[name].append((path, filename.endswith("-qnx")))
+        except (OSError, ValueError, KeyError, RuntimeError, ET.ParseError, zipfile.BadZipFile) as e:
             return {"Ok": False, "Result": f"Could not prepare the bundled packages: {e}"}
+        conflict = _conflicts(head, key, payloads)
+        if conflict:
+            return {"Ok": False, "Blocked": True, "Result": conflict}
         if not _workspace(head, key, backup):
             return {"Ok": False, "Result": "Could not create a backup directory. No apps were changed."}
         for name, files in prepared.items():
@@ -348,10 +309,10 @@ def install(body: dict) -> dict:
             for f, executable in files:
                 remote = f"{target}/{f.name}"
                 digest = hashlib.sha256(f.read_bytes()).hexdigest()
-                mode = "755" if executable else "644"
+                permissions = "755" if executable else "644"
                 if (ak._put(head, key, f, remote) != 0
                         or _remote_hash(head, key, remote) != digest
-                        or ak._ssh(head, key, f"chmod {mode} {shlex.quote(remote)}")[0] != 0):
+                        or ak._ssh(head, key, f"chmod {permissions} {shlex.quote(remote)}")[0] != 0):
                     return {"Ok": False, "Backup": backup,
                             "Result": f"Could not upload and verify {name}/{f.name}. No apps were changed."}
             log.append(f"{name}: {len(files)} files, layout {w}x{h}")
@@ -368,9 +329,12 @@ def install(body: dict) -> dict:
 def uninstall(body: dict) -> dict:
     head, key = body.get("Head") or body.get("head"), body.get("Key") or body.get("key")
     try:
-        chosen = _selected(body)
+        chosen = menus.plan(body, removing=True)
     except ValueError as e:
         return {"Ok": False, "Result": str(e)}
+    mode = body.get("mode", "standard")
+    if mode == "entrynav":
+        return entrynav.change(body, chosen, compat(body), _remote_hash, removing=True)
     if not head or not ak._reach(head, key):
         return {"Ok": False, "Result": "Could not authenticate to the head unit with OpenSSH."}
     platform, _ = ak._hu_platform(head, key)
@@ -379,7 +343,7 @@ def uninstall(body: dict) -> dict:
     backup = f"{BACKUPS}/apps-removed.{secrets.token_hex(8)}"
     if not _workspace(head, key, backup):
         return {"Ok": False, "Result": "Could not create a backup directory. No apps were changed."}
-    names = [app["app"] for app in chosen]
+    names = menus.native_dirs(chosen, mode, removing=True)
     rc, out, err = _publish(head, key, backup, names, installing=False)
     if rc != 0:
         return _publication_error(backup, rc, err)

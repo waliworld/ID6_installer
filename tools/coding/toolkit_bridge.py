@@ -23,6 +23,7 @@ from __future__ import annotations
 import os
 import re
 import subprocess
+import tempfile
 import sys
 from pathlib import Path
 
@@ -150,8 +151,27 @@ def coding_identify(body: dict) -> dict:
 
 def coding_backup(body: dict) -> dict:
     body = dict(body)
-    body.setdefault("out", str(REPO / "fsc-keys" / "coding-backup.ncd"))
-    return _toolkit_mod("capabilities.coding.tools.read_coding", body)
+    if not (body.get("Head") or body.get("head")):
+        return {"Ok": False, "Result": "Head unit IP required."}
+    try:
+        if body.get("out"):
+            path = Path(body["out"]).expanduser().resolve()
+            if path.exists():
+                return {"Ok": False, "Result": "Choose a new backup path. The existing file was preserved."}
+            path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        else:
+            root = Path.home() / "TunedByWali" / "Backups"
+            root.mkdir(mode=0o700, parents=True, exist_ok=True)
+            path = Path(tempfile.mkdtemp(prefix="coding-", dir=root)) / "coding-backup.ncd"
+        body["out"] = str(path)
+        result = _toolkit_mod("capabilities.coding.tools.read_coding", body)
+        if not result["Ok"]:
+            return result
+        if not path.is_file() or not path.read_bytes().strip():
+            return {"Ok": False, "Result": "No readable coding backup was produced."}
+        return {**result, "Backup": str(path)}
+    except OSError as exc:
+        return {"Ok": False, "Result": f"Cannot save or verify the coding backup. {exc}"}
 
 
 DEFS = TOOLKIT / "capabilities" / "coding" / "definitions" / "cafd_00001ef6_definitions.json"
@@ -199,7 +219,9 @@ def coding_set(body: dict) -> dict:
     backup = None
     if head:
         b = coding_backup(dict(body, Head=head))
-        backup = b.get("Result")
+        if not b.get("Ok") or not b.get("Backup"):
+            return {"Ok": False, "Result": "Coding backup failed. " + b.get("Result", "")}
+        backup = b["Backup"]
 
     plan = [
         "python -m capabilities.coding.tools.recover_key --btld <BTLD> -o key.json   # from YOUR PSdZData, once",

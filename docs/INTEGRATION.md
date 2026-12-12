@@ -1,80 +1,36 @@
-# TBW NBT Evo Toolbox — integration map (shop/dev)
+# Building and refreshing the Toolbox
 
-This repo merges three open-source projects into one end-user procedure. The wizard
-(`source/index.html`) is the single UI served by the Go app. The gauge engine stays in
-Go; the SSH / self-check / CarPlay stages are a **tested Python backend**
-(`tools/toolbox.py`) that the Go server shells out to via a thin dispatcher
-(`source/toolbox.go`). One app, one build — all new logic lives in Python so it's
-verifiable without the Go toolchain.
+The production entry point is `app.py`. It serves `source/index.html` on a random local session path and dispatches to `tools/toolbox.py`. Both the portable ZIP and PyInstaller executable include the same package index. The archived three-menu Go preview under `source/` is independent of the production build.
 
-## Stage → tool → endpoint
+| Component | Responsibility |
+|---|---|
+| `tools/bundle.py` | Check local resources against `packages/bundle.json` and expose the Toolbox version |
+| `tools/apps/menus.py` | Define the selectable menus, formats, display rules and dependencies |
+| `tools/apps/app_installer.py` | Identify the unit, validate the NBT Evo selection, stage, back up and publish folders |
+| `tools/apps/entrynav.py` | Match ARM Linux framework pairs and validate the appropriate beta archives |
+| `tools/addons/addon_kit.py` | Prepare included kits, check prerequisites and record results |
+| `scripts/bundle-sources.json` | Pin the standard menu revision and release assets with SHA-256 hashes |
 
-| Wizard stage | Backend endpoint | Implemented by | Status |
-|---|---|---|---|
-| (launch) self-check | `selfcheck` | `tools/toolbox.py` | ✅ implemented + tested |
-| 1 Connect | `discover` | `enet.go` (existing) | ✅ works today |
-| 2 Enable SSH | `unlock` `{selftest|commit|revert}` | `tools/toolbox.py` → `tools/ssh-unlock/` | ✅ implemented; flash path needs a car |
-| 3 Identify | `inspect` (existing) | `install.go` inspect | ✅ works today; `hu_info.py` additive |
-| 4 Install gauges | `install` / `recover` | `install.go` (existing) | ✅ works today |
-| 5 Full-screen CarPlay | `carplay` | `tools/carplay_fsc.py` | ⛔ gated — needs verified profile |
-| 5b Activate CarPlay | `carplay-activate` | `tools/carplay_fsc.py` | ⛔ gated — needs verified profile / FSC |
-| 6 Secure | `unlock` `{revert}` | `tools/toolbox.py` → `tools/ssh-unlock/` | ✅ implemented; needs a car |
+## Verify and package
 
-The UI degrades gracefully: any endpoint that returns 404 shows a "needs app build"
-message, so a gauge-only build still works.
+Run these checks from the repository root on Python 3.11 or newer.
 
-## How the backend is wired (implemented)
+```sh
+python -m unittest discover -s tests
+python tests/smoke_app.py
+python build.py portable
+python build.py exe
+```
 
-`source/main.go` routes `selfcheck|unlock|carplay|carplay-activate|addons-list|addon-install|
-addon-remove|addon-status` to `runToolbox()` (`source/toolbox.go`), which runs
-`python -I tools/toolbox.py <op>` with the JSON request body on stdin and returns the JSON
-result. The backend is stdlib-only; OpenSSH and Python 3
-ship on Win10/11 and macOS.
+The last step requires PyInstaller installed on the target OS. The [workflow](../.github/workflows/release.yml) builds Windows and macOS artifacts for the main branch, manual runs and version tags. Only a version tag publishes a GitHub release. Exercise the built executable with `python tests/smoke_app.py PATH_TO_EXECUTABLE`. The smoke test uses localhost and checks the package inventory, Android companion exports, session protections and shutdown.
 
-`tools/toolbox.py` ops (reads JSON on stdin, writes JSON on stdout):
-- **selfcheck** → `{Ok, Checks{python, ssh, enet_link, tools_present, flasher_selftest}, Warnings}`.
-  Runs on launch; proves the environment and the unlock engine before any car is touched.
-- **unlock** → `{selftest}` runs the offline self-test; `{commit, Gateway}` / `{revert, Gateway}`
-  drive `ssh-unlock/nbt_optdebug_flash.py --commit|--revert --host <gw> --no-discover`
-  (200 s cap, under the server's 4-min write timeout). Returns `{Ok, Vin?, Result}`.
-- **carplay** / **carplay-activate** → `tools/carplay_fsc.py`. Both back up on-device state,
-  then apply **only** a profile verified for the firmware; with no profile they return
-  `{Pending:true}` and write nothing. See CARPLAY_ACTIVATE_FSC.md.
-- **addons-list / addon-install / addon-remove / addon-status** → `tools/addons/addon_kit.py`,
-  the reusable SSH add-on installer (validate kit → remount → backup → upload → verified steps →
-  marker; clean removal). Installs from a staged release kit; ships no third-party binaries.
-  See ADDONS.md.
-- **fsc-selftest / fsc-catalog / fsc-keygen / fsc-mint / coding-identify / coding-backup** and the
-  toolkit-backed **carplay-activate** → `tools/coding/toolkit_bridge.py`, which drives the vendored
-  **MIT nbt-evo-toolkit** (`third_party/nbt-evo-toolkit`) for real coding + FSC. Local mint/verify/
-  catalog run offline; coding/FSC writes need the operator's PSdZData and the toolkit's owner-VIN
-  consent gate (never bypassed). See CODING_FSC.md.
+## Review upstream updates
 
-Packaging: ship the built app **with the `tools/` directory beside it** (the dispatcher looks
-next to the executable, then the source tree). `hu_info.py` remains available as a CLI probe.
+Run `python scripts/sync_bundle.py --check` to compare the standard revision, latest installer prerelease and four community releases against their pins. The command reports drift without modifying files. Release assets and the standard branch can change independently.
 
-## Firmware intersection — the gating rule
+1. Review upstream changes, release hashes, licenses, compatibility and required notices. Update `scripts/bundle-sources.json` only for reviewed versions. If menus change, update the tables in `scripts/compact.py` and `tools/apps/menus.py`, the tests and documentation.
+2. Use a clean [iDriveDeck](https://github.com/inotbarnacle/iDriveDeck) checkout at the pinned revision. Install Pillow on the build machine for compact artwork. Run `python scripts/sync_bundle.py --upstream /path/to/iDriveDeck`. An optional `--cache PATH` supplies already downloaded release files and licenses. Missing inputs are fetched and checked against the pins.
+3. The importer uses the standard packages from that checkout. It generates compact artwork for 800 × 480 and 960 × 480 and takes the other formats from the installer payload release. It retains the previous HUD archive. The external Trio Collector utilities are desktop diagnostics, outside the menu catalog.
+4. Run the checks above. Compare `packages/bundle.json` to the reviewed inputs and commit the updated packages and portable ZIP together. The installer never retrieves or activates unreviewed updates on a connected vehicle.
 
-Two different firmware identities are in play and they must both pass:
-
-1. **SSH unlock** supports the **`007.xxx` starter.cfg family** (`007_001_016/030/039/049/051`;
-   NOT `001_05x`). This gates Step 2.
-2. **Gauge install** supports specific **HMI builds** (`NBTevo_N18092I / V20153I / Y24073J`,
-   matched by framework SHA-256 in `install.go`). This gates Step 4.
-
-A car can satisfy one and not the other. Identify (Step 3) surfaces both so the operator
-doesn't flash blind. Keep the two allow-lists independent; never assume overlap.
-
-## Safety invariants (keep these)
-
-- `unlock commit/revert` is a **live-partition flash** — brick-capable. Its own `--revert`
-  is first recovery; serial/eMMC is the backstop. Keep the self-test mandatory in the UI.
-- Always offer **Close SSH (revert)** at the end; don't leave a customer's unit as open root.
-- Gauge install keeps backups + auto-rollback — do not bypass.
-- Record who authorized the work and keep the backup path shown in Status.
-
-## Credits / provenance
-
-- `source/` gauge engine — upstream **NBT Evo Gauges**.
-- `tools/ssh-unlock/` — **Xayanix/nbt-evo-ssh-unlocker** (vendored; see its UPSTREAM_README.md).
-- `tools/hu-info/` — identify pass modeled on **Viaszx/BMW_HU_Info**.
+The packaged framework profile list comes from upstream. Capture-only rows are excluded. Do not rely on the old Go and native development files to reconstruct these release payloads. Their generators target older menus.
