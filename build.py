@@ -32,7 +32,7 @@ INCLUDE = [
     "Start Toolbox (Windows).bat", "Start Toolbox (Mac).command",
     "HOW_TO_RUN.md", "README.md", "NOTICES.md", "Quick Start.md", "docs",
 ]
-PRUNE_NAMES = {".git", ".venv", "__pycache__", "go.mod", "go.sum", "fsc-keys", "owner_key.json"}
+PRUNE_NAMES = {".DS_Store", "Thumbs.db", "desktop.ini", ".git", ".venv", "__pycache__", "go.mod", "go.sum", "fsc-keys", "owner_key.json"}
 PRUNE_SUFFIXES = {".go", ".pyc", ".fsc", ".pem", ".key"}
 
 

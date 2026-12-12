@@ -35,6 +35,11 @@ class BundleTests(unittest.TestCase):
             self.assertEqual(release["tag"], index["releases"][key])
         self.assertNotIn("J16383I", menus.profiles())
 
+    def test_case_collisions_block_packaging(self):
+        with patch.object(bundle, "manifest", return_value={"sha256": {"A.txt": "", "a.txt": ""}}):
+            with self.assertRaisesRegex(ValueError, "case-insensitive"):
+                bundle.verify()
+
     def test_native_variants(self):
         for mode in ("standard", "fullscreen"):
             for panel in menus.DISPLAYS:

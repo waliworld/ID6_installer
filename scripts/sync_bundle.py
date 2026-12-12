@@ -72,7 +72,10 @@ def stage(repo, cache, out):
     shutil.copyfile(repo / "source/LICENSE", out / "licenses/ID6-Apps.txt")
     shutil.copyfile(repo / "source/docs/installer-profiles.json", out / "profiles.json")
     for p in (repo / "source/tools/desktop-installer/Licenses").iterdir():
-        shutil.copyfile(p, out / "licenses" / p.name)
+        # The community kit also includes nbt-aad-LICENSE.md. Keep the two
+        # upstream paths distinct on case-insensitive APFS and NTFS volumes.
+        name = "iDriveDeck-" + p.name if p.name == "NBT-AAD-LICENSE.md" else p.name
+        shutil.copyfile(p, out / "licenses" / name)
     shutil.copyfile(TARGET / "hud-gauges.zip", out / "hud-gauges.zip")
     compact = {}
     for group, apps in GROUPS.items():

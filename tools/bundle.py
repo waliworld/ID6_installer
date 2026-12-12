@@ -29,7 +29,10 @@ def archive(name, root=ROOT):
 
 def verify(root=ROOT):
     index = manifest(root)
-    actual = {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}
+    if len({name.casefold() for name in index["sha256"]}) != len(index["sha256"]):
+        raise ValueError("Bundle contains conflicting names on case-insensitive filesystems.")
+    actual = {p.relative_to(root).as_posix() for p in root.rglob("*")
+              if p.is_file() and p.name not in (".DS_Store", "Thumbs.db", "desktop.ini")}
     if actual != set(index["sha256"]) | {"bundle.json"}:
         raise ValueError("Bundle files and package index differ. Check the packages directory.")
     for name in index["sha256"]:
