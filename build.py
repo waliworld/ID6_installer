@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-build.py - produce distributables of the NBT Evo Toolbox.
+build.py - produce distributables of iDrive Toolbox.
 
     python build.py portable     # a zip that runs with Python (no build tools)
     python build.py exe          # a standalone .exe/.app (needs PyInstaller)
@@ -8,7 +8,7 @@ build.py - produce distributables of the NBT Evo Toolbox.
 
 'portable' works anywhere and is what dist/ ships. 'exe' needs PyInstaller and
 runs on the target OS (build the Windows .exe on Windows, the Mac app on macOS);
-CI (.github/workflows/release.yml) does this automatically on a version tag.
+CI (.github/workflows/release.yml) does this on main and version tags.
 """
 from __future__ import annotations
 import argparse
@@ -28,7 +28,7 @@ DIST = ROOT / "dist"
 
 # What the running app needs on disk (the Go sources are not used by app.py).
 INCLUDE = [
-    "app.py", "source/index.html", "source/docs/COMPATIBILITY.md", "tools", "packages", "third_party",
+    "app.py", "source/index.html", "source/dme-inspector.js", "source/docs/COMPATIBILITY.md", "tools", "packages", "third_party",
     "Start Toolbox (Windows).bat", "Start Toolbox (Mac).command",
     "HOW_TO_RUN.md", "README.md", "NOTICES.md", "Quick Start.md", "docs",
 ]
@@ -59,10 +59,10 @@ def packaged_files(entries):
 def portable() -> Path:
     bundle.verify()
     DIST.mkdir(exist_ok=True)
-    out = DIST / f"TBW-NBT-Toolbox-{VERSION}-portable.zip"
+    out = DIST / f"iDrive-Toolbox-{VERSION}-portable.zip"
     with tempfile.TemporaryDirectory(dir=DIST) as tmp:
         work = Path(tmp)
-        prefix = Path(f"TBW-NBT-Toolbox-{VERSION}")
+        prefix = Path(f"iDrive-Toolbox-{VERSION}")
         pending = work / out.name
         with zipfile.ZipFile(pending, "w", zipfile.ZIP_DEFLATED) as z:
             for f in packaged_files(INCLUDE):
@@ -82,8 +82,8 @@ def exe() -> int:
     rc = subprocess.call([sys.executable, "-m", "PyInstaller", "--noconfirm",
                           str(ROOT / "packaging" / "toolbox.spec")], cwd=str(ROOT))
     if rc == 0:
-        built = ROOT / "dist" / ("TunedByWali-NBT-Toolbox.exe" if os.name == "nt"
-                                 else "TunedByWali-NBT-Toolbox")
+        built = ROOT / "dist" / ("iDrive-Toolbox.exe" if os.name == "nt"
+                                 else "iDrive-Toolbox")
         print(f"exe: {built}")
     return rc
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-toolkit_bridge.py - bridge from the TBW toolbox to the vendored MIT
+toolkit_bridge.py - bridge from iDrive Toolbox to the vendored MIT
 nbt-evo-toolkit (third_party/nbt-evo-toolkit), which provides the real
 CODING and FSC engines.
 
@@ -160,7 +160,7 @@ def coding_backup(body: dict) -> dict:
                 return {"Ok": False, "Result": "Choose a new backup path. The existing file was preserved."}
             path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         else:
-            root = Path.home() / "TunedByWali" / "Backups"
+            root = Path.home() / "iDrive Toolbox" / "Backups"
             root.mkdir(mode=0o700, parents=True, exist_ok=True)
             path = Path(tempfile.mkdtemp(prefix="coding-", dir=root)) / "coding-backup.ncd"
         body["out"] = str(path)

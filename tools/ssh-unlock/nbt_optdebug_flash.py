@@ -624,12 +624,12 @@ def main():
     ap.add_argument("--selftest", action="store_true", help="offline self-check (no car) and exit")
     # ---- TBW pre-flight gate (addition over upstream) ----------------------
     ap.add_argument("--firmware", default=None,
-                    help="TBW: build string off the car's screen (Navigation > Options > Settings > "
+                    help="build string off the car's screen (Navigation > Options > Settings > "
                          "Position & Version), e.g. NBTevo_P18362I")
     ap.add_argument("--line", default=None,
-                    help="TBW: software line from E-Sys/ISTA (SVK), e.g. 007_051_002. Authoritative.")
+                    help="software line from E-Sys/ISTA (SVK), e.g. 007_051_002. Authoritative.")
     ap.add_argument("--force-unsupported", action="store_true",
-                    help="TBW: override the pre-flight gate. DANGEROUS -- a wrong-version "
+                    help="override the pre-flight gate. DANGEROUS -- a wrong-version "
                          "starter.cfg fails the NEXT boot.")
     # ------------------------------------------------------------------------
     a = ap.parse_args()

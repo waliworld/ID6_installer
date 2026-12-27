@@ -1,5 +1,10 @@
 # Change notes
 
+## iDrive Toolbox v0.6.1
+
+- Renames the desktop app and downloads to iDrive Toolbox. New coding backups default to `~/iDrive Toolbox/Backups`. Previous backups and installation markers stay in their original locations.
+- Adds **DME files** on both tabs for read-only inspection of existing files. It shows readable labels and a SHA-256 fingerprint and can save a JSON report. Results come from text found in the file and may be incomplete.
+
 ## Toolbox v0.6.0
 
 - Adds NBT Evo and EntryNav2 tabs, keyboard navigation and filtered offline catalogs. Changing tabs clears the previous connection, selections and confirmations.

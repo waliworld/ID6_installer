@@ -46,6 +46,11 @@ def check(command):
             assert b'data-backend="python"' in page
             assert headers["X-Frame-Options"] == "DENY"
             assert headers["Referrer-Policy"] == "no-referrer"
+            assert b'iDrive Toolbox' in page and b'id="dme-open"' in page
+            assert "worker-src 'self'" in headers["Content-Security-Policy"]
+            worker, policy = call("dme-inspector.js")
+            assert policy.get_content_type() == "text/javascript" and b"self.onmessage" in worker
+            assert "connect-src 'none'" in policy["Content-Security-Policy"]
             same_origin = {"Origin": origin, "Content-Type": "application/json"}
             call("apps-catalog", b"{}", status=403)
             call("apps-catalog", b"{}", headers={**same_origin, "Origin": "https://example.com"}, status=403)

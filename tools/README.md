@@ -1,6 +1,6 @@
 # tools/ — bundled capabilities
 
-These are the extra capabilities folded into the TBW NBT Evo Toolbox. See
+These are the extra capabilities folded into the iDrive Toolbox. See
 `docs/INTEGRATION.md` for how each one wires into the wizard.
 
 ## ssh-unlock/ — enable/close root SSH

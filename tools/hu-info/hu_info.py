@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-hu_info.py - TunedByWali NBT-Evo head-unit IDENTIFY (read-only).
+hu_info.py - NBT-Evo head-unit IDENTIFY (read-only).
 
 Capability set modeled on Viaszx/BMW_HU_Info (vehicle/HU identification, key info,
 error reads, coding/FSC). This module implements only the READ-ONLY identify pass:
@@ -164,7 +164,7 @@ def _emit(report: dict, as_json: bool) -> None:
         print(json.dumps(report, indent=2))
         return
     c = report["checks"]
-    print("=== TunedByWali · NBT-Evo Identify ===")
+    print("=== iDrive Toolbox · NBT Evo Identify ===")
     print(f"Head unit     : {report['head']}")
     print(f"Kernel/arch   : {c.get('uname','?')}")
     print(f"QNX/ARM OK    : {c.get('qnx_arm')}")

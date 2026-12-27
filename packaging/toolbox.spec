@@ -1,6 +1,6 @@
-# PyInstaller spec for the TunedByWali NBT Evo Toolbox.
+# PyInstaller spec for iDrive Toolbox.
 #   pyinstaller packaging/toolbox.spec
-# Produces one standalone executable (dist/TunedByWali-NBT-Toolbox[.exe]) that
+# Produces one standalone executable (dist/iDrive-Toolbox[.exe]) that
 # bundles Python + the UI + the whole backend + the app packages + the toolkit.
 # End users need no Python. Built by build_windows.bat and by CI.
 import os
@@ -15,7 +15,7 @@ packaged_files = builder["packaged_files"]
 
 # Everything the running app reads from disk, kept at the same relative paths.
 datas = [(str(path), os.path.relpath(path.parent, ROOT)) for path in
-         packaged_files(["source/index.html", "tools", "packages", "NOTICES.md", TOOLKIT])]
+         packaged_files(["source/index.html", "source/dme-inspector.js", "tools", "packages", "NOTICES.md", TOOLKIT])]
 
 # Our backend modules are imported at runtime after sys.path is extended; list
 # them so PyInstaller also freezes them as real modules (belt and suspenders -
@@ -44,7 +44,7 @@ pyz = PYZ(a.pure)
 
 exe = EXE(
     pyz, a.scripts, a.binaries, a.datas, [],
-    name="TunedByWali-NBT-Toolbox",
+    name="iDrive-Toolbox",
     console=True,            # small status window; closing it stops the toolbox
     icon=None,
     onefile=True,

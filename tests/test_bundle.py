@@ -157,4 +157,5 @@ class BundleTests(unittest.TestCase):
             paths = [Path(toolkit_bridge.coding_backup({"Head": "test"})["Backup"]) for _ in range(2)]
             self.assertEqual(len(set(paths)), 2)
             for path in paths:
+                self.assertEqual(path.parent.parent, Path(folder) / "iDrive Toolbox" / "Backups")
                 self.assertEqual(path.read_bytes(), b"mock backup")

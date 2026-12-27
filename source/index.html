@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TunedByWali · iDrive Toolbox</title>
+<title>iDrive Toolbox</title>
 <style>
 :root{
   color-scheme:dark;
@@ -28,8 +28,6 @@ header{display:flex;align-items:center;gap:13px;padding:6px 2px 2px}
   background:linear-gradient(145deg,#1c2733,#0d141d);border:1px solid var(--line);
   display:grid;place-items:center;box-shadow:0 1px 0 #ffffff0d inset}
 .logo svg{width:30px;height:30px;display:block}
-.brandtext{display:flex;flex-direction:column;gap:1px}
-.brandtext .k{font-size:.72rem;letter-spacing:.22em;text-transform:uppercase;color:var(--brand-2);font-weight:700}
 .badge{font-size:.72rem;background:#1b2a1e;color:#9fe7bd;border:1px solid #2b5a3e;
   padding:3px 8px;border-radius:999px;font-weight:700;white-space:nowrap}
 .topline{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -150,7 +148,9 @@ section,details,button,input,select{scroll-margin-top:108px}
 @media(max-width:480px){
   body{padding:12px 12px 40px}
   section{padding:14px}
-  .brandtext .k{letter-spacing:.12em;font-size:.66rem}
+  header{gap:8px}
+  header h1{font-size:1.04rem}
+  #dme-open{padding:8px 11px}
   #unit-tabs svg{display:none}
   #unit-tabs button{transition:filter .15s;justify-content:center;text-align:center}
   .step .t{font-size:.76rem}
@@ -158,24 +158,91 @@ section,details,button,input,select{scroll-margin-top:108px}
   .step{gap:4px;padding:5px 3px}
   .kv{grid-template-columns:1fr}
 }
+#dme-open{margin-left:auto;font-size:.87rem;min-height:42px;white-space:nowrap}
+#dme{width:min(580px,calc(100% - 24px));padding:20px;border-radius:16px;border:1px solid #374a62;
+  color:var(--ink);background:var(--panel);box-shadow:0 18px 70px #0008;max-height:92vh}
+#dme::backdrop{background:rgba(2,6,13,.8)}
+#dme h2{font-size:1.25rem}
+#dme-close{margin-left:auto;min-width:42px;min-height:42px;padding:0;font-size:1.4rem}
+#dme-drop{position:relative;display:grid;justify-items:center;gap:5px;border-radius:10px;cursor:pointer;
+  margin:16px 0 12px;padding:22px 10px;background:var(--panel-2);border:1px dashed var(--soft);text-align:center}
+#dme-drop:hover,#dme-drop:focus-within,#dme-drop.drag{border-color:var(--brand);background:#211812}
+#dme-drop input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+#dme-drop svg{color:var(--brand-2)}
+#dme-drop small{font-weight:400}
+#dme-status{min-height:0;font-size:.9rem;overflow-wrap:anywhere}
+#dme-status[data-error=true]{color:#ffb3b3}
+#dme-file{display:block;overflow-wrap:anywhere}
+#dme-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+#dme-grid div{border-radius:8px;padding:9px 12px;background:var(--panel-2)}
+#dme-grid dt{font-size:.77rem;color:var(--mut)}
+#dme-grid dd{margin:0;overflow-wrap:anywhere;font-weight:650}
+#dme-hash{display:block;font-size:.8rem;overflow-wrap:anywhere;user-select:all}
+#dme:has(#dme-result:not([hidden])) #dme-drop{padding:9px 6px;margin:10px 0}
+#dme:has(#dme-result:not([hidden])) #dme-drop svg{display:none}
+@media(max-width:480px){
+  #dme{padding:14px}
+  #dme-grid{gap:6px;margin:8px 0}
+  #dme-grid div{padding:6px 9px}
+}
+@media(max-width:390px){header .logo{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
 <header>
   <div class="logo" aria-hidden="true">
-    <svg viewBox="0 0 64 64" role="img" aria-label="TunedByWali">
-      <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#ffb24d"/><stop offset="1" stop-color="#ff6a1a"/>
-      </linearGradient></defs>
-      <path d="M8 40c6-3 10-7 14-14 3 6 7 10 13 12-7 2-12 7-14 14-2-7-6-11-13-12z" fill="url(#g)"/>
-      <path d="M40 16c3 5 7 8 13 9-6 2-10 6-12 12-2-6-5-9-10-11 5-2 8-5 9-10z" fill="#ffd79a" opacity=".85"/>
+    <svg viewBox="0 0 32 32" fill="none" stroke="var(--brand-2)" stroke-width="2.2" stroke-linecap="round">
+      <path d="M5 24a13 13 0 1 1 22 0M7 12l2 1m7-6v2m9 3-2 1"/>
+      <path d="M16 19l4-7" stroke="var(--ink)"/>
+      <circle cx="16" cy="19" r="2" fill="var(--ink)" stroke="var(--ink)"/>
     </svg>
   </div>
-  <div class="brandtext">
-    <span class="k">TunedByWali · TBW Performance</span>
-    <div class="topline"><h1>iDrive Toolbox</h1><span class="badge" id="ver">v0.6.0</span></div>
-  </div>
+  <div class="topline"><h1>iDrive Toolbox</h1><span class="badge" id="ver">v0.6.1</span></div>
+  <button type="button" id="dme-open" class="secondary" aria-haspopup="dialog" hidden>
+    <svg width="18" height="20" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 1h8l5 5v15H3V1zM12 1v6h5M6 12h8m-8 4h5"/>
+    </svg>
+    DME files
+  </button>
 </header>
+<dialog id="dme" aria-labelledby="dme-title" aria-describedby="dme-intro">
+  <div class="status-head">
+    <div>
+      <span class="eyebrow">Offline · Read only</span>
+      <h2 id="dme-title">DME file inspector</h2>
+    </div>
+    <button type="button" id="dme-close" class="ghost" aria-label="Close file inspector">×</button>
+  </div>
+  <p class="sub" id="dme-intro">Inspect a file from your engine computer. It stays in this browser.</p>
+  <label id="dme-drop">
+    <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 22V7h9l3 4h12v6M4 25l3-10h23l-4 11H4Z"/>
+    </svg>
+    <strong>Choose a file or drop it here</strong>
+    <small>.bin, .ori or .irom · Up to 32 MiB</small>
+    <input type="file" id="dme-input" accept=".bin,.ori,.irom">
+  </label>
+  <output id="dme-status" role="status" aria-live="polite"></output>
+  <div id="dme-result" hidden>
+    <strong id="dme-file"></strong>
+    <small id="dme-size"></small>
+    <dl id="dme-grid">
+      <div><dt>Program (PRG)</dt><dd id="dme-program"></dd></div>
+      <div><dt>Calibration ID</dt><dd id="dme-calibration"></dd></div>
+      <div><dt>Engine code</dt><dd id="dme-engine"></dd></div>
+      <div><dt>Chassis</dt><dd id="dme-chassis"></dd></div>
+      <div><dt>Generation</dt><dd id="dme-generation"></dd></div>
+      <div><dt>Controller</dt><dd id="dme-controller"></dd></div>
+    </dl>
+    <small>File fingerprint (SHA-256)</small>
+    <code id="dme-hash"></code>
+    <p class="hint">Only readable text is shown, up to four values per field. These labels do not verify compatibility or file authenticity.</p>
+    <div class="primary-row">
+      <button type="button" id="dme-clear" class="ghost">Clear</button>
+      <button type="button" id="dme-save">Save JSON report</button>
+    </div>
+  </div>
+</dialog>
 <nav id="unit-tabs" role="tablist" aria-label="Head unit" hidden>
   <button type="button" role="tab" id="tab-nbt_evo" aria-controls="unit-panel" data-unit="nbt_evo" aria-selected="true">
     <svg viewBox="0 0 40 30" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
@@ -464,9 +531,8 @@ section,details,button,input,select{scroll-margin-top:108px}
 </section>
 
 <p class="foot">
-  TunedByWali · TBW Performance — Built by Wali LLC<br>
-  Bundles the open-source NBT Evo Gauges, NBT-Evo SSH Unlocker, and BMW HU Info projects. Install only on vehicles you own or are authorized to modify.<br>
-  Support: <strong>b58devkev</strong> on Instagram, or your TunedByWali contact.
+  iDrive Toolbox · Noncommercial use only<br>
+  Install only on vehicles you own or are authorized to modify.
 </p>
 
 <script>
@@ -478,6 +544,74 @@ $("ssh-key").hidden=$("ssh-key-help").hidden=!pythonBackend;
 $("ssh-password").hidden=$("ssh-version").hidden=$("display-settings").hidden=pythonBackend;
 $("go-app-install").hidden=pythonBackend;
 $("python-app-install").hidden=!pythonBackend;
+// The file inspector never sends the selected file to the Toolbox server.
+function initInspector(){
+  const dialog=$("dme"), drop=$("dme-drop"), input=$("dme-input"), status=$("dme-status");
+  let worker=null, report=null;
+  function clear(){
+    worker?.terminate();
+    worker=null;
+    report=null;
+    input.value="";
+    status.textContent="";
+    status.dataset.error="false";
+    $("dme-result").hidden=true;
+    for(const el of dialog.querySelectorAll("dd,#dme-file,#dme-size,#dme-hash"))el.textContent="";
+    drop.classList.remove("drag");
+  }
+  function fail(message){
+    clear();
+    status.textContent=message;
+    status.dataset.error="true";
+  }
+  function openFile(files){
+    if(files.length!==1)return fail("Choose one file at a time.");
+    const file=files[0];
+    clear();
+    status.textContent="Reading file locally…";
+    try{
+      const job=new Worker("dme-inspector.js");
+      worker=job;
+      job.onerror=()=>{if(worker===job)fail("The local inspector could not start. Check your Toolbox files.");};
+      job.onmessage=({data})=>{
+        if(worker!==job)return;
+        if(data.error)return fail(data.error);
+        job.terminate();
+        worker=null;
+        report=data.report;
+        $("dme-file").textContent=file.name;
+        $("dme-size").textContent=report.bytes.toLocaleString()+" bytes";
+        $("dme-hash").textContent=report.sha256;
+        for(const [key,values] of Object.entries(report.labels)){
+          $("dme-"+key).textContent=values.join(", ") || "Unknown";
+        }
+        const count=Object.values(report.labels).filter(values=>values.length).length;
+        status.textContent=count ? "Found readable text in "+count+" of 6 fields." : "No recognized labels found. Only the file size and fingerprint are available.";
+        $("dme-result").hidden=false;
+      };
+      job.postMessage(file);
+    }catch{fail("The local inspector is unavailable in this browser.");}
+  }
+  input.onchange=()=>{if(input.files.length)openFile(input.files);};
+  drop.ondragover=e=>{e.preventDefault();drop.classList.add("drag");};
+  drop.ondragleave=()=>drop.classList.remove("drag");
+  drop.ondrop=e=>{e.preventDefault();openFile(e.dataTransfer.files);};
+  $("dme-save").onclick=()=>{
+    if(!report)return;
+    const link=document.createElement("a");
+    const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:"application/json"}));
+    link.href=url;
+    link.download="DME-"+report.sha256.slice(0,12)+".json";
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  };
+  $("dme-open").hidden=false;
+  $("dme-open").onclick=()=>dialog.showModal();
+  $("dme-close").onclick=()=>dialog.close();
+  $("dme-clear").onclick=()=>{clear();input.focus();};
+  dialog.onclose=clear;
+}
+if(pythonBackend)initInspector();
 let local="", detected=[], fingerprint="", busy=false;
 let unit="nbt_evo", bundleInfo=null;
 const tabs=[...$("unit-tabs").querySelectorAll('[role="tab"]')];
@@ -507,6 +641,7 @@ function phase(){
 function controls(){
   $("sec1").inert=busy;
   $("unit-tabs").inert=busy;
+  $("dme-open").disabled=busy;
   $("shortcuts").inert=busy;
   $("mirror-card").inert=busy;
   $("mirror-install").disabled=busy || !state.mirrorReady || !$("mirror-parked").checked || !$("mirror-carplay").checked;

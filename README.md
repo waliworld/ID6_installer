@@ -1,10 +1,16 @@
-# TunedByWali iDrive Toolbox
+# iDrive Toolbox
 
-**[Download the v0.6.0 portable Toolbox](https://github.com/waliworld/ID6_installer/raw/refs/heads/main/dist/TBW-NBT-Toolbox-v0.6.0-portable.zip)** · [Quick start](Quick%20Start.md) · [Standalone builds](https://github.com/waliworld/ID6_installer/actions/workflows/release.yml)
+**[Download the v0.6.1 portable Toolbox](https://github.com/waliworld/ID6_installer/raw/refs/heads/main/dist/iDrive-Toolbox-v0.6.1-portable.zip)** · [Quick start](Quick%20Start.md) · [Standalone builds](https://github.com/waliworld/ID6_installer/actions/workflows/release.yml)
 
 One desktop app includes the native menus, community kits, Android companions, compatibility checks and recovery tools. Choose **NBT Evo** or **EntryNav2** at the top to browse the included apps offline. Identification checks the connected unit independently and switches to the matching tab. The installer reads local packages and never fetches code during a vehicle session.
 
 For **noncommercial use only**. Keep the included licenses and [required notices](NOTICES.md). Use only on a parked vehicle you own or are authorized to work on. These are preview builds. Offline tests cannot establish compatibility with your car.
+
+## Offline DME file inspection
+
+Choose **DME files** in the header on either tab. Open an existing `.bin`, `.ori` or `.irom` file up to 32 MiB. The inspector looks for readable program and calibration IDs, engine and chassis codes, generation and controller names. It marks missing fields **Unknown**. Text matches alone cannot establish compatibility or authenticity.
+
+The file stays in your browser. **Save JSON report** exports the detected labels, file size and SHA-256 fingerprint. The inspector has no vehicle connection and cannot modify files, unlock a DME or flash firmware.
 
 ## iPhone Screen Mirroring
 
@@ -36,6 +42,6 @@ The [community add-ons](docs/ADDONS.md) include Android Auto for NBT Evo, its ho
 
 ## Where the packages come from
 
-Standard menus come from [iDriveDeck at 06931b4](https://github.com/inotbarnacle/iDriveDeck/tree/06931b40211482b0e99132efbc12626d4975e34a/packages). Full-screen and EntryNav2 resources come from its [v0.8.1 prerelease](https://github.com/inotbarnacle/iDriveDeck/releases/tag/installer-v0.8.1). This build excludes HUD-Deck from the withdrawn v0.8.0 release. HUD Gauges was retired upstream and is retained from the previous Toolbox. The older Go preview and native sources in `source/` are development references. The current desktop distribution is built from `app.py`, `tools/`, `source/index.html` and the verified packages.
+Standard menus come from [iDriveDeck at 06931b4](https://github.com/inotbarnacle/iDriveDeck/tree/06931b40211482b0e99132efbc12626d4975e34a/packages). Full-screen and EntryNav2 resources come from its [v0.8.1 prerelease](https://github.com/inotbarnacle/iDriveDeck/releases/tag/installer-v0.8.1). This build excludes HUD-Deck from the withdrawn v0.8.0 release. HUD Gauges was retired upstream and is retained from the previous Toolbox. The older Go preview and native sources in `source/` are development references. The current desktop distribution is built from `app.py`, `tools/`, `source/index.html`, `source/dme-inspector.js` and the verified packages.
 
 [Bundle hashes](packages/bundle.json) · [Pinned upstream sources](scripts/bundle-sources.json) · [Build and sync instructions](docs/INTEGRATION.md) · [Change notes](CHANGELOG.md)

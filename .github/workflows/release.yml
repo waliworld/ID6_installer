@@ -5,7 +5,7 @@ name: Build client program
 # TWO WAYS TO RUN THIS, both from your browser - no command line:
 #   1. Actions tab -> "Build client program" -> "Run workflow".  When it finishes,
 #      open the run and download the .exe from the "Artifacts" section.
-#   2. Publish a version tag (e.g. v0.5.0) to also attach the files to a Release.
+#   2. Publish a version tag (e.g. v0.6.1) to also attach the files to a Release.
 on:
   workflow_dispatch:
   push:
@@ -25,17 +25,22 @@ jobs:
       matrix:
         include:
           - os: windows-latest
-            out: TunedByWali-NBT-Toolbox.exe
-            asset: TunedByWali-NBT-Toolbox-windows-x64.exe
+            out: iDrive-Toolbox.exe
+            asset: iDrive-Toolbox-windows-x64.exe
           - os: macos-latest
-            out: TunedByWali-NBT-Toolbox
-            asset: TunedByWali-NBT-Toolbox-macos.zip
+            out: iDrive-Toolbox
+            asset: iDrive-Toolbox-macos.zip
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check offline file inspection
+        run: node --test tests/dme-inspector.test.cjs
       - name: Check bundled apps and failure paths
         run: python -m unittest discover -s tests
       - name: Install PyInstaller
@@ -71,7 +76,7 @@ jobs:
         with:
           files: artifacts/**/*
           body: |
-            Double-click programs for the TunedByWali NBT Evo Toolbox — no Python needed.
+            Double-click programs for iDrive Toolbox — no Python needed.
             - Windows: download the `.exe`, double-click, allow it past SmartScreen (unsigned).
             - macOS: download and unzip the archive, then right-click the executable → Open (unsigned).
             OpenSSH (built into Windows 10/11 and macOS) is the only requirement.

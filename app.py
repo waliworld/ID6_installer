@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-TunedByWali iDrive Toolbox - the app.
+iDrive Toolbox - the app.
 
 Run this and it opens the toolbox in your browser. No Go, no build step, no
 command line needed once packaged. Everything runs locally on this computer.
@@ -32,6 +32,7 @@ def base_dir() -> Path:
 BASE = base_dir()
 TOOLS = BASE / "tools"
 INDEX = BASE / "source" / "index.html"
+INSPECTOR = BASE / "source" / "dme-inspector.js"
 
 # Make the backend importable and load its op table in-process.
 sys.path.insert(0, str(TOOLS))
@@ -54,7 +55,7 @@ class LocalServer(ThreadingHTTPServer):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "TBW-Toolbox"
+    server_version = "iDrive-Toolbox"
     timeout = 6
 
     def log_message(self, *_a):           # keep the console quiet
@@ -68,10 +69,16 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
-        self.send_header("Content-Security-Policy",
-                         "default-src 'none'; script-src 'unsafe-inline'; "
-                         "style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; "
-                         "frame-ancestors 'none'; form-action 'none'")
+        if ctype.startswith("text/javascript"):
+            # The inspector worker may read File objects, but cannot use the network.
+            self.send_header("Content-Security-Policy", "default-src 'none'; connect-src 'none'")
+        else:
+            self.send_header(
+                "Content-Security-Policy",
+                "default-src 'none'; script-src 'unsafe-inline'; worker-src 'self'; "
+                "style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; "
+                "frame-ancestors 'none'; form-action 'none'",
+            )
         self.end_headers()
         try:
             self.wfile.write(body)
@@ -87,6 +94,11 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, page, "text/html; charset=utf-8")
             except OSError:
                 self._send(500, b"index.html not found next to the app", "text/plain")
+        elif self.path == self.server.prefix + "dme-inspector.js":
+            try:
+                self._send(200, INSPECTOR.read_bytes(), "text/javascript; charset=utf-8")
+            except OSError:
+                self._reply(500, "The local DME file inspector is missing.")
         elif self.path == self.server.prefix + "licenses/AirPlay-receiver-source.zip":
             try:
                 data = bundle.read("licenses/airplay/AirPlay-receiver-source.zip")
@@ -162,7 +174,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="TunedByWali iDrive Toolbox")
+    ap = argparse.ArgumentParser(description="iDrive Toolbox")
     ap.add_argument("--port", type=int, default=0, help="fixed port (default: auto)")
     ap.add_argument("--no-browser", action="store_true")
     args = ap.parse_args()
@@ -179,7 +191,7 @@ def main() -> int:
         return 1
     with httpd:
         url = httpd.origin + httpd.prefix
-        print("TunedByWali iDrive Toolbox is running.")
+        print("iDrive Toolbox is running.")
         print(f"  Open: {url}", flush=True)
         print("  Close this window (or press Ctrl+C) to stop.", flush=True)
         server_thread = threading.Thread(target=httpd.serve_forever, daemon=True)

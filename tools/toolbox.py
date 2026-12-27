@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-toolbox.py - TunedByWali NBT-Evo Toolbox backend (self-reliant).
+toolbox.py - iDrive Toolbox backend (self-reliant).
 
 Single entry point the app calls for the stages the Go gauge engine doesn't own.
 Reads a JSON body on stdin, writes a JSON result on stdout:

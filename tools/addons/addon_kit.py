@@ -326,7 +326,7 @@ def do_remove(a) -> dict:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="TunedByWali add-on installer")
+    ap = argparse.ArgumentParser(description="iDrive Toolbox add-on installer")
     ap.add_argument("cmd", choices=["list", "status", "install", "remove"])
     ap.add_argument("--id")
     ap.add_argument("--kit")

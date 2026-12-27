@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-carplay_fsc.py - TunedByWali: CarPlay activation + full-screen for NBT-Evo.
+carplay_fsc.py - CarPlay activation + full-screen for NBT-Evo.
 
 Two functions, both run over the root SSH the toolbox enabled:
   activate()   - turn ON Apple CarPlay for a unit that does NOT have it (FSC).
