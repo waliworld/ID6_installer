@@ -20,6 +20,10 @@ MENUS = {
     "XDriveControl": ("xDrive Control", "xdrive", 112, "xdrive-control"),
     "RoadJet": ("Road Jet", "road-jet", 217, "road-jet"),
     "BEAMer": ("BEAMer", "beamer", 218, "beamer"),
+    "DeckAppearance": ("iDrive Appearance", "appearance", 243, None),
+    "SportDeck": ("SportDeck", "sportdeck", 244, None),
+    "DPFDeck": ("DPFDeck", "dpfdeck", 123, None),
+    "Airplay": ("iPhone Screen Mirroring", "airplay", 248, None),
     "HudTest": ("HUD Gauges", "hud-gauges", 107, None),
 }
 NOTES = {
@@ -35,16 +39,20 @@ NOTES = {
     "XDriveControl": "Experimental. Requires compatible hardware and HSFZ.",
     "RoadJet": "Use only while parked.",
     "BEAMer": "Lighting patterns for supported modules. Use only while parked.",
+    "DeckAppearance": "Themes, colors and weather effects. Full-screen conflicts with iPhone mirroring.",
+    "SportDeck": "Performance data and G-force display",
+    "DPFDeck": "Diesel particulate filter readings on supported engines",
+    "Airplay": "Native AirPlay receiver for parked use with wireless CarPlay on V20153I",
     "HudTest": "Retired upstream. Reference N18032I 340i with factory HUD only.",
 }
 TUNING = {"MhdMaps", "Bootmod3Suite", "MgFlasher"}
-WIDE_ONLY = {"RoadJet", "BEAMer", "HudTest"}
+WIDE_ONLY = {"RoadJet", "BEAMer", "HudTest", "Airplay"}
 FULL = "variants/fullscreen.zip"
 LIBRARY = "ID6LibraryLab"
 ENTRY = "variants/entrynav.zip"
 COMPACT = "variants/compact.zip"
 DISPLAYS = ["800x480", "960x480", "1280x480", "1440x540", "1920x720"]
-ENTRY_DISPLAYS = ["800x480", "1280x480"]
+ENTRY_DISPLAYS = ["800x480", "1280x480", "1440x540"]
 
 
 def profiles():
@@ -54,12 +62,14 @@ def profiles():
 
 
 def items(mode):
-    if mode not in ("standard", "fullscreen", "entrynav"):
+    if mode not in ("standard", "fullscreen", "entrynav", "mirror"):
         raise ValueError("Unknown menu format.")
     for name, (title, package, connector, entry) in MENUS.items():
-        if not entry and mode != "standard":
+        if (name == "Airplay") != (mode == "mirror"):
             continue
-        wide = mode == "standard" and name in WIDE_ONLY
+        if (mode == "entrynav" and not entry) or (name == "HudTest" and mode != "standard"):
+            continue
+        wide = mode in ("standard", "mirror") and name in WIDE_ONLY
         yield {"app": name, "name": title, "package": {"entrynav": ENTRY, "fullscreen": FULL}.get(
             mode, package + ".zip"), "wide_only": wide, "tuning": name in TUNING,
             "note": NOTES[name] + (" Requires 1280 × 480." if wide else "")}
@@ -84,7 +94,7 @@ def native_dirs(chosen, mode, removing=False):
     if mode == "fullscreen":
         names = ["ID6Full" + a["app"] for a in chosen]
         # Only remove the shared runtime when explicitly removing all possible menus.
-        if not removing or len(names) == len(MENUS) - 1:
+        if not removing or len(names) == sum(1 for _ in items("fullscreen")):
             names.insert(0, LIBRARY)
         return names
     return [a["app"] for a in chosen]
@@ -108,6 +118,10 @@ def native_files(z, name):
         raise ValueError(f"Invalid manifest for {name}.")
     if config.findtext("config/parameters/ImageDBFile") and name + "_ALL_Images.zip" not in files:
         raise ValueError(f"Missing artwork for {name}.")
+    if name == "Airplay":
+        required = {"Airplay_ALL_Texts.zip", "Airplay_screen.pak", "airplay-receiver-qnx"}
+        if not required <= files.keys():
+            raise ValueError("Incomplete Airplay receiver.")
     return files
 
 
@@ -136,7 +150,7 @@ def prepare(chosen, mode, display, gateway, root):
             if name == LIBRARY:
                 files["screen-size.txt"] = (display.replace("x", " ") + "\n").encode()
                 files["panel.txt"] = (display + "\n").encode()
-            if gateway:
+            if gateway and name != "Airplay":
                 files["gateway-ip.txt"] = (gateway + "\n").encode()
             result[name] = files
         return result

@@ -78,6 +78,7 @@ def inspect(body: dict) -> dict:
         "Version": c.get("Firmware"),
         "Display": c.get("Display"),
         "Ready": bool(c.get("Ok")),
+        "MirrorReady": app_installer.mirror_eligible(c),
         "Platform": c.get("Platform"),
         "Result": c.get("Result", ""),
     }
@@ -315,7 +316,13 @@ def bundle_info(body):
         extras = addons_list({})
         if not extras["Ok"]:
             return extras
-        return {**result, "Addons": extras["Addons"]}
+        entry = _apps("catalog", {"mode": "entrynav"})
+        mirror = _apps("catalog", {"mode": "mirror"})
+        for catalog in (result, entry, mirror):
+            if not catalog["Ok"]:
+                return catalog
+        return {**result, "Addons": extras["Addons"], "EntryApps": entry["Apps"],
+                "Mirror": mirror["Apps"][0], "MirrorVersion": bundle.manifest()["releases"]["airplay"]}
     except (ValueError, KeyError, OSError) as error:
         return {"Ok": False, "Result": f"Bundle check failed. {error}"}
 

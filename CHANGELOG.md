@@ -1,5 +1,12 @@
 # Change notes
 
+## Toolbox v0.6.0
+
+- Adds NBT Evo and EntryNav2 tabs, keyboard navigation and filtered offline catalogs. Changing tabs clears the previous connection, selections and confirmations.
+- Integrates the native Airplay iPhone receiver from CalgonDD v2.0.2 on the reference ID6 setup. Includes source and notices for the separate GPL receiver. Blocks the connector conflict with full-screen iDrive Appearance.
+- Updates iDriveDeck to v0.8.1, including iDrive Appearance, DPFDeck, SportDeck and the 1440 × 540 EntryNav2 layout. Excludes withdrawn HUD-Deck. Restores five missing sets of fallback images and checks the shared runtime before partial updates.
+- Updates NBT-AAD to v1.9.134, EntryNav2 Android Auto to v1.1.0 and iDrive Plus companions to v2.43.1. The USB v28 kit and v5 tile are unchanged.
+
 ## Toolbox v0.5.0
 
 - Bundles all twelve current iDriveDeck menus with standard and full-screen NBT Evo formats, native EntryNav2 beta kits and a separate legacy HUD option.

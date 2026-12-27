@@ -25,13 +25,14 @@ class AppInstallerTest(unittest.TestCase):
         self.commands = []
         self.body = {"Head": "test", "apps": ["BoostDeck", "ShiftDeck"]}
         self.writes = []
+        self.firmware = "N18032I"
         for target, value in (
             ("PLUGINS", str(self.plugins)),
             ("BACKUPS", str(self.backups)),
             ("ak._ssh", self.ssh),
             ("ak._put", self.put),
             ("ak._reach", lambda *_: True),
-            ("ak._hu_platform", lambda *_: ("nbt_evo", "NBTevo_N18032I")),
+            ("ak._hu_platform", lambda *_: ("nbt_evo", "NBTevo_" + self.firmware)),
         ):
             self.enterContext(patch.object(apps.ak if target.startswith("ak.") else apps,
                                            target.split(".")[-1], value))
@@ -46,7 +47,7 @@ class AppInstallerTest(unittest.TestCase):
         self.commands.append(command)
         if command == apps.LM_SCREEN:
             return 0, "resolution: x = 1280, y = 480", ""
-        for name, digest in zip((apps.APP_FW, apps.CORE_FW), apps.PROFILES["N18032I"]):
+        for name, digest in zip((apps.APP_FW, apps.CORE_FW), apps.PROFILES[self.firmware]):
             if command.startswith(f"sha256sum {name} "):
                 return 0, f"{digest}  {name}", ""
         proc = subprocess.run(command, shell=True, text=True, capture_output=True,
@@ -173,6 +174,59 @@ class AppInstallerTest(unittest.TestCase):
         all_names = [app["app"] for app in apps.menus.items("fullscreen")]
         self.assertTrue(apps.uninstall(dict(selection, apps=all_names))["Ok"])
         self.assertFalse((self.plugins / "ID6LibraryLab").exists())
+
+    def test_mirror_install_verify_and_remove(self):
+        self.firmware = "V20153I"
+        body = dict(self.body, mode="mirror", apps=["Airplay"], wirelessCarPlay=True, parked=True)
+        self.assertTrue(apps.mirror_eligible(apps.compat(body)))
+        result = apps.install(body)
+        self.assertTrue(result["Ok"], result)
+        live = self.plugins / "Airplay"
+        with apps.bundle.archive("airplay.zip") as z:
+            expected = apps.menus.native_files(z, "Airplay")
+        self.assertEqual({p.name: p.read_bytes() for p in live.iterdir()}, expected)
+        self.assertEqual((live / "airplay-receiver-qnx").stat().st_mode & 0o777, 0o755)
+        result = apps.uninstall(body)
+        self.assertTrue(result["Ok"], result)
+        self.assertFalse(live.exists())
+        self.assertTrue((Path(result["Backup"]) / "Airplay/libAirplay.so").is_file())
+        self.assert_old_apps()
+
+    def test_mirror_requires_reference_unit_and_both_confirmations(self):
+        body = dict(self.body, mode="mirror", apps=["Airplay"], wirelessCarPlay=True, parked=True)
+        self.assertFalse(apps.install(body)["Ok"])  # Other supported firmware
+        self.firmware = "V20153I"
+        for override in ({"parked": 1}, {"wirelessCarPlay": "yes"}, {"mode": "standard"},
+                         {"mode": "entrynav"}, {"apps": ["Airplay", "BoostDeck"]}):
+            self.assertFalse(apps.install({**body, **override})["Ok"], override)
+        profile = apps.compat(body)
+        for override in ({"Platform": "entrynav2"}, {"Display": None}, {"Display": "800x480"}, {"Ok": False}):
+            with patch.object(apps, "compat", return_value={**profile, **override}):
+                self.assertFalse(apps.install(dict(body, display="1280x480"))["Ok"])
+        self.assertFalse(self.writes)
+        self.assertFalse(self.backups.exists())
+
+    def test_airplay_and_fullscreen_appearance_conflict_both_ways(self):
+        self.firmware = "V20153I"
+        self.assertTrue(apps.uninstall(self.body)["Ok"])
+        mirror = dict(self.body, mode="mirror", apps=["Airplay"], wirelessCarPlay=True, parked=True)
+        appearance = dict(self.body, mode="fullscreen", apps=["DeckAppearance"])
+        self.assertTrue(apps.install(mirror)["Ok"])
+        self.assertIn("248", apps.install(appearance)["Result"])
+        self.assertTrue(apps.install(dict(self.body, mode="fullscreen"))["Ok"])
+        self.assertTrue(apps.uninstall(mirror)["Ok"])
+        self.assertTrue(apps.install(appearance)["Ok"])
+        self.assertIn("248", apps.install(mirror)["Result"])
+
+    def test_runtime_upgrade_does_not_leave_old_menus(self):
+        self.assertTrue(apps.uninstall(self.body)["Ok"])
+        full = dict(self.body, mode="fullscreen")
+        self.assertTrue(apps.install(full)["Ok"])
+        renderer = self.plugins / "ID6LibraryLab/id6-library-fullscreen-qnx"
+        renderer.write_bytes(b"older release")
+        self.assertIn("runtime", apps.install(dict(full, apps=["BoostDeck"]))["Result"])
+        self.assertEqual(renderer.read_bytes(), b"older release")
+        self.assertTrue(apps.install(full)["Ok"])
 
     def test_conflicting_connector_is_detected(self):
         directory = self.plugins / "Earlier"

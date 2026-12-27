@@ -1,10 +1,14 @@
-# TunedByWali NBT Evo Toolbox
+# TunedByWali iDrive Toolbox
 
-**[Download the v0.5.0 portable Toolbox](https://github.com/waliworld/ID6_installer/raw/refs/heads/main/dist/TBW-NBT-Toolbox-v0.5.0-portable.zip)** · [Quick start](Quick%20Start.md) · [Standalone builds](https://github.com/waliworld/ID6_installer/actions/workflows/release.yml)
+**[Download the v0.6.0 portable Toolbox](https://github.com/waliworld/ID6_installer/raw/refs/heads/main/dist/TBW-NBT-Toolbox-v0.6.0-portable.zip)** · [Quick start](Quick%20Start.md) · [Standalone builds](https://github.com/waliworld/ID6_installer/actions/workflows/release.yml)
 
-One desktop app includes the native menus, community kits, Android companions, compatibility checks and recovery tools. Open the included apps list before connecting a vehicle to see the installed bundle version. The installer reads local packages and never fetches code during a vehicle session.
+One desktop app includes the native menus, community kits, Android companions, compatibility checks and recovery tools. Choose **NBT Evo** or **EntryNav2** at the top to browse the included apps offline. Identification checks the connected unit independently and switches to the matching tab. The installer reads local packages and never fetches code during a vehicle session.
 
 For **noncommercial use only**. Keep the included licenses and [required notices](NOTICES.md). Use only on a parked vehicle you own or are authorized to work on. These are preview builds. Offline tests cannot establish compatibility with your car.
+
+## iPhone Screen Mirroring
+
+Open **NBT Evo → iPhone mirroring** for the native Airplay receiver. This preview requires NBT Evo ID6 firmware V20153I, matching frameworks, a detected 1280 × 480 display and working wireless Apple CarPlay. Use it only while parked. The receiver has no automatic speed lockout. Read the [setup guide and limitations](docs/MIRRORING.md) before installing.
 
 ## What’s inside
 
@@ -14,9 +18,11 @@ For **noncommercial use only**. Keep the included licenses and [required notices
 | Diagnostics | Engine Fault Codes |
 | Tuning | Choose at most one of MHD+ Suite, Bootmod3 Suite or MG Flasher |
 | Optional | xDrive Control (experimental), Road Jet and BEAMer |
+| Additional NBT Evo apps | iDrive Appearance, SportDeck, DPFDeck |
+| Native iPhone receiver | Airplay for the reference NBT Evo ID6 setup |
 | Legacy | HUD Gauges for the matching reference 340i factory HUD only |
 
-The twelve current menus are available in standard NBT Evo, full-screen NBT Evo preview and EntryNav2 beta formats. The legacy HUD is a thirteenth option in standard mode only. Full-screen menus use a shared runtime. Some features require specific vehicle modules or compatible tunes.
+NBT Evo offers 15 iDriveDeck menus in standard and full-screen formats. Full-screen menus include the shared runtime and ID6 App Updates. Legacy HUD Gauges is standard-only. Airplay installs separately and conflicts with full-screen iDrive Appearance. EntryNav2 offers the original 12 menus in its native beta format. Some features require specific vehicle modules or compatible tunes.
 
 The [community add-ons](docs/ADDONS.md) include Android Auto for NBT Evo, its home-screen tile, iDrive Plus info pages and EntryNav2 Android Auto. The BMW Plus, MINI Plus and Supra Plus Android companions can be saved from the offline app list. Each companion runs separately on its phone.
 
@@ -30,6 +36,6 @@ The [community add-ons](docs/ADDONS.md) include Android Auto for NBT Evo, its ho
 
 ## Where the packages come from
 
-Standard menus come from [iDriveDeck at 9ded391](https://github.com/inotbarnacle/iDriveDeck/tree/9ded3910ca77d628ebe381e95cbb7adb0c78738d/packages). Full-screen and EntryNav2 resources come from its [v0.7.19 prerelease](https://github.com/inotbarnacle/iDriveDeck/releases/tag/installer-v0.7.19). HUD Gauges was retired upstream and is retained from the previous Toolbox. The older Go preview and native sources in `source/` are development references. The current desktop distribution is built from `app.py`, `tools/`, `source/index.html` and the verified packages.
+Standard menus come from [iDriveDeck at 06931b4](https://github.com/inotbarnacle/iDriveDeck/tree/06931b40211482b0e99132efbc12626d4975e34a/packages). Full-screen and EntryNav2 resources come from its [v0.8.1 prerelease](https://github.com/inotbarnacle/iDriveDeck/releases/tag/installer-v0.8.1). This build excludes HUD-Deck from the withdrawn v0.8.0 release. HUD Gauges was retired upstream and is retained from the previous Toolbox. The older Go preview and native sources in `source/` are development references. The current desktop distribution is built from `app.py`, `tools/`, `source/index.html` and the verified packages.
 
 [Bundle hashes](packages/bundle.json) · [Pinned upstream sources](scripts/bundle-sources.json) · [Build and sync instructions](docs/INTEGRATION.md) · [Change notes](CHANGELOG.md)

@@ -19,6 +19,14 @@ The desktop adapts the USB input lookup for the tile and iDrive Plus scripts whe
 | NBT-Evo SSH Unlocker | Xayanix | see repo | github.com/Xayanix/nbt-evo-ssh-unlocker |
 | BMW HU Info (identify concept) | Viaszx | see repo | github.com/Viaszx/BMW_HU_Info |
 
+## iPhone Screen Mirroring
+
+The Toolbox integrates the native Airplay plugin from [CalgonDD / Custom-ID6-Apps v2.0.2](https://github.com/CalgonDD/Custom-ID6-Apps/tree/v2.0.2) under its [MIT terms at that release](packages/licenses/airplay/LICENSE.txt). The app and receiver files are unmodified. Subsequent releases have separate restrictions.
+
+The standalone receiver executable is a separate GPLv3 program built with UxPlay. Its [source archive](packages/licenses/airplay/AirPlay-receiver-source.zip), [GPL text](packages/licenses/airplay/AirPlay-receiver-UxPlay-GPL-3.0-LICENSE) and [component notices](packages/licenses/airplay/) accompany this bundle. The source is also available in the mirroring panel. The noncommercial terms of other bundled kits do not change the receiver’s own license.
+
+The iDriveDeck components are pinned to [the MIT baseline](https://github.com/inotbarnacle/iDriveDeck/tree/06931b40211482b0e99132efbc12626d4975e34a). We add missing fallback images from the same release and use its layout code to generate the EntryNav2 panel variants.
+
 ## Bundled add-ons
 
 ### Android Auto — NBT-AAD

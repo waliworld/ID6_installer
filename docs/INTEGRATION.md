@@ -22,15 +22,17 @@ python build.py portable
 python build.py exe
 ```
 
-The last step requires PyInstaller installed on the target OS. The [workflow](../.github/workflows/release.yml) builds Windows and macOS artifacts for the main branch, manual runs and version tags. Only a version tag publishes a GitHub release. Exercise the built executable with `python tests/smoke_app.py PATH_TO_EXECUTABLE`. The smoke test uses localhost and checks the package inventory, Android companion exports, session protections and shutdown.
+With Playwright and Chromium installed, run `node tests/wizard.cjs` to exercise both tabs and the iPhone controls using simulated vehicle replies. Set `CHROMIUM` to use a specific browser executable.
+
+The last build step requires PyInstaller installed on the target OS. The [workflow](../.github/workflows/release.yml) builds Windows and macOS artifacts for the main branch, manual runs and version tags. Only a version tag publishes a GitHub release. Exercise the built executable with `python tests/smoke_app.py PATH_TO_EXECUTABLE`. The smoke test uses localhost and checks the package inventory, Android companion exports, session protections and shutdown.
 
 ## Review upstream updates
 
-Run `python scripts/sync_bundle.py --check` to compare the standard revision, latest installer prerelease and four community releases against their pins. The command reports drift without modifying files. Release assets and the standard branch can change independently.
+Run `python scripts/sync_bundle.py --check` to compare the last reviewed main branch, installer prerelease, community releases, iDrive Plus USB kit and Airplay assets. The command reports changes without modifying the bundle. The Toolbox stays offline during a vehicle session.
 
-1. Review upstream changes, release hashes, licenses, compatibility and required notices. Update `scripts/bundle-sources.json` only for reviewed versions. If menus change, update the tables in `scripts/compact.py` and `tools/apps/menus.py`, the tests and documentation.
-2. Use a clean [iDriveDeck](https://github.com/inotbarnacle/iDriveDeck) checkout at the pinned revision. Install Pillow on the build machine for compact artwork. Run `python scripts/sync_bundle.py --upstream /path/to/iDriveDeck`. An optional `--cache PATH` supplies already downloaded release files and licenses. Missing inputs are fetched and checked against the pins.
-3. The importer uses the standard packages from that checkout. It generates compact artwork for 800 × 480 and 960 × 480 and takes the other formats from the installer payload release. It retains the previous HUD archive. The external Trio Collector utilities are desktop diagnostics, outside the menu catalog.
-4. Run the checks above. Compare `packages/bundle.json` to the reviewed inputs and commit the updated packages and portable ZIP together. The installer never retrieves or activates unreviewed updates on a connected vehicle.
+1. Check licenses, asset hashes, release notes and compatibility before updating `scripts/bundle-sources.json`. The iDriveDeck v0.8.1 release is the MIT baseline. A subsequent licensing-only commit is recorded as `reviewed_main`. The mirror is pinned to the MIT v2.0.2 plugin release. Review later licenses separately. Keep the corresponding receiver source with each build.
+2. Use a clean [iDriveDeck](https://github.com/inotbarnacle/iDriveDeck) checkout at the pinned `commit`. Run `python scripts/sync_bundle.py --upstream /path/to/iDriveDeck`. An optional `--cache PATH` supplies original downloads. Missing files are fetched and checked against the pins.
+3. The importer reads standard packages from the checkout and panel artwork from the paired release. It fills missing full-screen image references from that release’s matching native assets. For EntryNav2, the build uses Go 1.21+ and the checkout’s `layout.go` with `scripts/entry_layouts.go` to generate the two extra panel sizes. Go is only needed for a refresh. The Trio Collector, CarPlayDeck, withdrawn HUD-Deck and separate USB update packs are outside the desktop menu catalog.
+4. Update `tools/apps/menus.py`, tests and documentation if menus change. Run the checks above. Review `packages/bundle.json` and commit the verified package set and portable ZIP together.
 
-The packaged framework profile list comes from upstream. Capture-only rows are excluded. Do not rely on the old Go and native development files to reconstruct these release payloads. Their generators target older menus.
+The packaged framework profile list comes from upstream. Capture-only rows are excluded. The old Go and native development files target earlier menus.

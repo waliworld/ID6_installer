@@ -64,11 +64,11 @@ def check(command):
                 raise AssertionError("Toolbox served the page without its session path")
             data, _ = call("apps-catalog", b"{}", headers=same_origin)
             catalog = json.loads(data)
-            assert catalog["Ok"] and len(catalog["Apps"]) == 13, catalog
-            for mode in ("fullscreen", "entrynav"):
+            assert catalog["Ok"] and len(catalog["Apps"]) == 16, catalog
+            for mode, count in (("fullscreen", 15), ("entrynav", 12), ("mirror", 1)):
                 data, _ = call("apps-catalog", json.dumps({"mode": mode}).encode(), headers=same_origin)
                 variants = json.loads(data)
-                assert variants["Ok"] and len(variants["Apps"]) == 12, variants
+                assert variants["Ok"] and len(variants["Apps"]) == count, variants
             data, _ = call("bundle-info", b"{}", headers=same_origin)
             info = json.loads(data)
             assert info["Ok"] and info["Apps"] == catalog["Apps"], info
@@ -81,6 +81,10 @@ def check(command):
                     assert phone.testzip() is None
                     assert "NOTICE.txt" in phone.namelist() and "LICENSE.md" in phone.namelist()
                     assert any(f.startswith(brand) and f.endswith(".apk") for f in phone.namelist())
+            data, _ = call("licenses/AirPlay-receiver-source.zip")
+            with zipfile.ZipFile(io.BytesIO(data)) as source:
+                assert source.testzip() is None
+            call("licenses/other.zip", status=404)
             call("phone/other.zip", status=404)
             call("quit", b"{}", headers=same_origin)
             assert child.wait(timeout=10) == 0

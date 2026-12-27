@@ -43,6 +43,8 @@ def catalog(body=None) -> dict:
         for file in {a["package"] for a in apps}:
             bundle.read(file, PACKAGES)
         displays = menus.ENTRY_DISPLAYS if mode == "entrynav" else PRESET_DISPLAYS
+        if mode == "mirror":
+            displays = ["1280x480"]
         return {"Ok": True, "Apps": apps, "Displays": displays, "Mode": mode,
                 "Version": bundle.VERSION, "Upstream": index["commit"],
                 "Release": index["releases"]["variants"],
@@ -112,14 +114,22 @@ def _remote_hash(head, key, path: str) -> str | None:
     return out.split()[0].lower() if rc == 0 and out else None
 
 
+def mirror_eligible(profile):
+    return (profile.get("Ok") is True and profile.get("Platform") == "nbt_evo"
+            and profile.get("Firmware") == "V20153I" and profile.get("Display") == "1280x480")
+
+
 def _conflicts(head, key, payloads):
     connectors = {ET.fromstring(files[name + ".manifest"]).findtext(
         "config/dependencies/pluginAppConnector/id"): name for name, files in payloads.items()}
+    if len(connectors) != len(payloads):
+        return "Two selected apps use the same connector."
     rc, out, _ = ak._ssh(head, key,
         f'for f in {shlex.quote(PLUGINS)}/*/*.manifest; do '
         'test -f "$f" || continue; echo "TBW-MANIFEST"; cat "$f" || exit 1; echo; done')
     if rc:
         return "Could not check for existing plugin conflicts."
+    runtime_checked = False
     for raw in out.split("TBW-MANIFEST"):
         if not raw.strip():
             continue
@@ -129,12 +139,27 @@ def _conflicts(head, key, payloads):
             return "An installed manifest is unreadable. Review the existing apps first."
         name = config.findtext("name") or ""
         connector = config.findtext("config/dependencies/pluginAppConnector/id")
+        if name in {"HUDDeck", "ID6FullHUDDeck"}:
+            return "Withdrawn HUD-Deck found. Use iDriveDeck's recovery utility before installing menus."
         if name in payloads:
             if connectors.get(connector) != name:
                 return f"Unexpected connector for {name}. Check the existing installation."
             continue
         if connector in connectors:
             return f"{name} already uses connector {connector}. Remove the conflict first."
+        # Mirroring is a separate native app. The full-screen Appearance
+        # connector collision (248) is still caught above in either direction.
+        if name == "Airplay" or "Airplay" in payloads:
+            continue
+        if name.startswith("ID6Full") and menus.LIBRARY in payloads and not runtime_checked:
+            # An old menu and a replacement renderer can disagree on their IPC format.
+            runtime = payloads[menus.LIBRARY]
+            for filename in ("id6-library-fullscreen-qnx", "panel.txt"):
+                current = _remote_hash(head, key, f"{PLUGINS}/{menus.LIBRARY}/{filename}")
+                if current != hashlib.sha256(runtime[filename]).hexdigest():
+                    return ("Full-screen runtime or panel changed. Select all installed full-screen "
+                            "menus together or remove the previous set first.")
+            runtime_checked = True
         if ((name.startswith("ID6Full") or name == menus.LIBRARY) and menus.LIBRARY not in payloads
                 or name in menus.MENUS and menus.LIBRARY in payloads):
             return "Remove the other menu format before switching between standard and full-screen."
@@ -254,6 +279,13 @@ def install(body: dict) -> dict:
         return entrynav.change(body, chosen, c, _remote_hash)
     if c.get("Platform") != "nbt_evo":
         return {"Ok": False, "Result": "This format requires NBT Evo."}
+    if mode == "mirror":
+        if not mirror_eligible(c):
+            return {"Ok": False, "Blocked": True,
+                    "Result": "Mirroring needs the verified V20153I framework pair and detected 1280x480 panel."}
+        if body.get("parked") is not True or body.get("wirelessCarPlay") is not True:
+            return {"Ok": False, "Blocked": True,
+                    "Result": "Confirm the car is parked and wireless CarPlay already works."}
     disp = body.get("display") or c.get("Display")
     wh = parse_display(disp)
     if not wh or f"{wh[0]}x{wh[1]}" not in PRESET_DISPLAYS:

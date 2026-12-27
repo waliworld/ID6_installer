@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-TunedByWali NBT Evo Toolbox - the app.
+TunedByWali iDrive Toolbox - the app.
 
 Run this and it opens the toolbox in your browser. No Go, no build step, no
 command line needed once packaged. Everything runs locally on this computer.
@@ -87,6 +87,12 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, page, "text/html; charset=utf-8")
             except OSError:
                 self._send(500, b"index.html not found next to the app", "text/plain")
+        elif self.path == self.server.prefix + "licenses/AirPlay-receiver-source.zip":
+            try:
+                data = bundle.read("licenses/airplay/AirPlay-receiver-source.zip")
+                self._send(200, data, "application/zip")
+            except (KeyError, OSError, ValueError):
+                self._reply(500, "Receiver source failed verification.")
         elif self.path in {self.server.prefix + "phone/" + brand + "Plus.zip"
                            for brand in ("BMW", "MINI", "Supra")}:
             try:
@@ -156,7 +162,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="TunedByWali NBT Evo Toolbox")
+    ap = argparse.ArgumentParser(description="TunedByWali iDrive Toolbox")
     ap.add_argument("--port", type=int, default=0, help="fixed port (default: auto)")
     ap.add_argument("--no-browser", action="store_true")
     args = ap.parse_args()
@@ -173,7 +179,7 @@ def main() -> int:
         return 1
     with httpd:
         url = httpd.origin + httpd.prefix
-        print("TunedByWali NBT Evo Toolbox is running.")
+        print("TunedByWali iDrive Toolbox is running.")
         print(f"  Open: {url}", flush=True)
         print("  Close this window (or press Ctrl+C) to stop.", flush=True)
         server_thread = threading.Thread(target=httpd.serve_forever, daemon=True)

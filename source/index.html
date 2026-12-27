@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TunedByWali · NBT Evo Toolbox</title>
+<title>TunedByWali · iDrive Toolbox</title>
 <style>
 :root{
   color-scheme:dark;
@@ -115,7 +115,50 @@ output{display:block;min-height:2.6rem;white-space:pre-wrap;overflow-wrap:anywhe
 .addon output{min-height:0;font-size:.86rem;margin-top:8px}
 .tag{font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mut);background:#1b2531;white-space:nowrap}
 .tag.pending{color:#ffd79a;border-color:#5a4a1f;background:#1e1708}
-@media (max-width:560px){ .step{flex:1 1 100%} }
+#unit-tabs{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:1fr 1fr;gap:6px;
+  padding:12px 0;background:var(--bg)}
+#unit-tabs button{transition:filter .15s;justify-content:flex-start;text-align:left;padding:13px 16px;gap:14px;min-width:0;
+  background:var(--panel);color:var(--mut);border:1px solid var(--line);border-radius:var(--r)}
+#unit-tabs button[aria-selected=true]{border-color:var(--brand);background:#251912;color:var(--ink);box-shadow:inset 0 -2px var(--brand)}
+#unit-tabs button[aria-selected=true] svg{color:var(--brand-2)}
+#unit-tabs svg{width:36px;height:30px;flex-shrink:0}
+#unit-tabs small{display:block;font-size:.79rem;font-weight:500}
+button:focus-visible, summary:focus-visible, a:focus-visible{outline:2px solid var(--info);outline-offset:3px}
+.steps{flex-wrap:nowrap;gap:5px}
+.step{justify-content:center;padding:8px 4px;gap:5px}
+#unit-summary{min-height:1.5em;margin-top:0}
+#shortcuts{display:flex;gap:8px 18px;align-items:center;flex-wrap:wrap;margin:12px 0}
+#shortcuts a{font-size:.86rem;font-weight:650;text-decoration:none;color:var(--info)}
+#shortcuts a:hover{text-decoration:underline}
+section,details,button,input,select{scroll-margin-top:108px}
+#bundle-apps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:9px;list-style:none;padding:0}
+#bundle-apps li{padding:7px 0;border-bottom:1px solid var(--line);line-height:1.4}
+#bundle-apps small{display:block}
+#mirror-card{background:linear-gradient(120deg,#112130,var(--panel));border-color:#2c4766}
+#mirror-card .eyebrow{color:var(--info)}
+#mirror-card output{min-height:0}
+#mirror-card .check{align-items:baseline}
+#mirror-card ol{margin:.5rem 0;padding-left:1.25rem}
+#mirror-card li{margin-bottom:.4rem}
+#mirror-state{margin-top:10px}
+#mirror-status:empty{display:none}
+@media(max-width:690px){
+  .steps{display:grid;grid-template-columns:repeat(3,1fr)}
+  .step{justify-content:flex-start;padding:6px}
+  #unit-tabs button{padding:10px;gap:8px}
+}
+@media(max-width:480px){
+  body{padding:12px 12px 40px}
+  section{padding:14px}
+  .brandtext .k{letter-spacing:.12em;font-size:.66rem}
+  #unit-tabs svg{display:none}
+  #unit-tabs button{transition:filter .15s;justify-content:center;text-align:center}
+  .step .t{font-size:.76rem}
+  .step .n{width:18px;height:18px;flex-basis:18px}
+  .step{gap:4px;padding:5px 3px}
+  .kv{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
 <header>
@@ -130,28 +173,51 @@ output{display:block;min-height:2.6rem;white-space:pre-wrap;overflow-wrap:anywhe
   </div>
   <div class="brandtext">
     <span class="k">TunedByWali · TBW Performance</span>
-    <div class="topline"><h1>NBT Evo Toolbox</h1><span class="badge" id="ver">v0.5.0</span></div>
+    <div class="topline"><h1>iDrive Toolbox</h1><span class="badge" id="ver">v0.6.0</span></div>
   </div>
 </header>
-<p class="sub">One offline toolbox for NBT Evo and EntryNav2. Identify your head unit, choose compatible apps and save the backup location.</p>
+<nav id="unit-tabs" role="tablist" aria-label="Head unit" hidden>
+  <button type="button" role="tab" id="tab-nbt_evo" aria-controls="unit-panel" data-unit="nbt_evo" aria-selected="true">
+    <svg viewBox="0 0 40 30" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+      <rect x="1" y="4" width="38" height="18" rx="3"/><path d="M8 26h24M6 18v-8m5 8v-5m5 5V8m5 10v-6m5 6v-8m5 8v-4"/>
+    </svg>
+    <span>NBT Evo<small>iDrive 5 / 6</small></span>
+  </button>
+  <button type="button" role="tab" id="tab-entrynav2" aria-controls="unit-panel" data-unit="entrynav2" aria-selected="false" tabindex="-1">
+    <svg viewBox="0 0 40 30" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+      <rect x="4" y="3" width="32" height="20" rx="3"/><path d="M10 27h20M14 18l6-11 6 11-6-2z"/>
+    </svg>
+    <span>EntryNav2<small>EntryEVO</small></span>
+  </button>
+</nav>
+<main id="unit-panel">
+<p class="sub" id="unit-summary">Identify your head unit to check compatibility.</p>
+<nav aria-label="Jump to" id="shortcuts" hidden>
+  <a href="#sec3">Identify</a>
+  <a href="#sec4">Apps</a>
+  <a href="#mirror-card" data-platform="nbt_evo">iPhone mirroring</a>
+  <a href="#sec-addons">Add-ons</a>
+  <a href="#report">Status</a>
+</nav>
 <details id="bundle-info" hidden>
   <summary id="bundle-label">Included apps</summary>
   <p class="hint" id="bundle-version"></p>
   <ul id="bundle-apps" class="need"></ul>
-  <div class="primary-row">
+  <div class="primary-row" data-platform="nbt_evo">
     <a href="phone/BMWPlus.zip" download>BMW Plus</a>
     <a href="phone/MINIPlus.zip" download>MINI Plus</a>
     <a href="phone/SupraPlus.zip" download>Supra Plus</a>
   </div>
-  <p class="hint">Noncommercial use only. Save the matching iDrive Plus companion above for separate installation on your Android phone. Full-screen menus and EntryNav2 are preview builds.</p>
+  <p class="hint" data-platform="nbt_evo">Save the iDrive Plus companion for separate installation on Android. Full-screen menus are a preview.</p>
+  <p class="hint">Noncommercial use only. The installer checks compatibility when you identify the unit.</p>
 </details>
 <div class="steps" aria-hidden="true">
   <div class="step" id="st1" data-state="active"><span class="n"><span>1</span></span><span class="t">Connect</span></div>
-  <div class="step" id="st2"><span class="n"><span>2</span></span><span class="t">Enable SSH</span></div>
+  <div class="step" id="st2" data-platform="nbt_evo"><span class="n"><span>2</span></span><span class="t">Enable SSH</span></div>
   <div class="step" id="st3"><span class="n"><span>3</span></span><span class="t">Identify</span></div>
   <div class="step" id="st4"><span class="n"><span>4</span></span><span class="t">Apps</span></div>
-  <div class="step" id="st5"><span class="n"><span>5</span></span><span class="t">CarPlay</span></div>
-  <div class="step" id="st6"><span class="n"><span>6</span></span><span class="t">Secure</span></div>
+  <div class="step" id="st5" data-platform="nbt_evo"><span class="n"><span>5</span></span><span class="t">CarPlay</span></div>
+  <div class="step" id="st6" data-platform="nbt_evo"><span class="n"><span>6</span></span><span class="t">Secure</span></div>
 </div>
 
 <div id="platform-banner" class="callout info" hidden></div>
@@ -161,10 +227,11 @@ output{display:block;min-height:2.6rem;white-space:pre-wrap;overflow-wrap:anywhe
   <ul class="need">
     <li>Car <strong>parked</strong>, ignition on, iDrive fully awake, and kept awake the whole time.</li>
     <li>A wired <strong>ENET (OBD-to-Ethernet) cable</strong> to this computer; adapter should show a <code>169.254.x.x</code> address.</li>
-    <li>The SSH enable step is for <strong>NBT Evo <code>007.xxx</code></strong> units. <strong>Do not</strong> run the SSH step on a <code>001_05x</code> unit.</li>
+    <li data-platform="entrynav2" hidden>Use an existing authorized OpenSSH connection. Confirm your panel size before choosing apps.</li>
+    <li data-platform="nbt_evo">The SSH enable step is for <strong>NBT Evo <code>007.xxx</code></strong> units. <strong>Do not</strong> run the SSH step on a <code>001_05x</code> unit.</li>
     <li>App installation requires a supported firmware and matching framework hashes. Identify checks both.</li>
   </ul>
-  <p class="hint">This is a parked preview. Verify gauges, map switching and CarPlay on the car before relying on them.</p>
+  <p class="hint">This is a parked preview. Verify the installed menus on the car before relying on them.</p>
 </details>
 
 <!-- 1 CONNECT -->
@@ -247,7 +314,7 @@ output{display:block;min-height:2.6rem;white-space:pre-wrap;overflow-wrap:anywhe
     <dt>Firmware</dt><dd id="id-fw">—</dd>
     <dt>Display</dt><dd id="id-disp">—</dd>
     <dt>Gauge support</dt><dd id="id-gauge">—</dd>
-    <dt>CarPlay full-screen</dt><dd id="id-cp">—</dd>
+    <dt data-platform="nbt_evo">CarPlay full-screen</dt><dd data-platform="nbt_evo" id="id-cp">—</dd>
   </dl>
   <div id="lock-recovery" hidden class="callout">
     <p style="margin:.1rem 0 .6rem">A previous attempt left all three app folders staged. Close other installer windows and confirm no other computer is installing to this car.</p>
@@ -265,7 +332,7 @@ output{display:block;min-height:2.6rem;white-space:pre-wrap;overflow-wrap:anywhe
   </div>
   <div id="python-app-install">
   <p class="sub">Choose your menus. Use one tuning suite at a time.</p>
-  <label>Menu format
+  <label id="menu-format">Menu format
     <select id="app-mode">
       <option value="standard">NBT Evo · Standard</option>
       <option value="fullscreen">NBT Evo · Full-screen preview</option>
@@ -289,16 +356,44 @@ output{display:block;min-height:2.6rem;white-space:pre-wrap;overflow-wrap:anywhe
   </div>
 </section>
 
+<section id="mirror-card" data-platform="nbt_evo" hidden>
+  <div class="status-head"><span class="eyebrow">iDrive 6 · Native app</span><span class="tag" id="mirror-version"></span></div>
+  <h2>iPhone Screen Mirroring</h2>
+  <p class="sub">Send your screen and sound to iDrive over the car’s wireless CarPlay network. No iPhone app is needed.</p>
+  <p id="mirror-state" class="hint"></p>
+  <details>
+    <summary>How to mirror your iPhone</summary>
+    <ol>
+      <li>While parked, install the receiver and save the backup location. Restart iDrive.</li>
+      <li>Connect your iPhone to wireless CarPlay and open <strong>My Vehicle → Airplay</strong> in iDrive.</li>
+      <li>Open <strong>Control Center → Screen Mirroring → BMW iDrive</strong> on the phone.</li>
+      <li>Choose <strong>Stop Mirroring</strong> and leave Airplay before driving.</li>
+    </ol>
+    <p class="hint">Tested upstream on one vehicle. CarPlay video may temporarily go black after mirroring. Protected content may not appear. Full-screen iDrive Appearance uses the same connector and must be removed first.</p>
+    <a href="licenses/AirPlay-receiver-source.zip" download>Receiver source (GPLv3)</a>
+  </details>
+  <div class="callout">Use only while parked. The receiver has no automatic speed lockout. Your notifications can appear on the display.</div>
+  <div id="mirror-confirm" hidden>
+    <label class="check"><input type="checkbox" id="mirror-parked"> I’m parked and will stop mirroring before moving.</label>
+    <label class="check"><input type="checkbox" id="mirror-carplay"> Wireless Apple CarPlay already works on this unit.</label>
+  </div>
+  <div class="primary-row">
+    <button type="button" id="mirror-install" disabled>Install mirroring</button>
+    <button type="button" id="mirror-remove" class="ghost" disabled>Remove mirroring</button>
+  </div>
+  <output id="mirror-status" role="status" aria-live="polite"></output>
+</section>
+
 <!-- 5 CARPLAY -->
 <section id="sec5" aria-disabled="true" data-platform="nbt_evo">
   <span class="eyebrow">Step 5</span>
   <h2>Full-screen CarPlay</h2>
   <p class="sub">Prepare a coding plan and backup. The Toolbox does not complete the vehicle write.</p>
-  <div class="callout info">Full-screen CarPlay is the coding bit <code>CARPLAY_FULLSCREEN</code> (<code>dg3000/byte39/bit7</code>), for cars that already have CarPlay. The toolbox resolves the coordinate and backs up coding first; the signed write runs from <strong>Coding &amp; FSC</strong> below (needs PSdZData + consent).</div>
+  <div class="callout info">Full-screen CarPlay is the coding bit <code>CARPLAY_FULLSCREEN</code> (<code>dg3000/byte39/bit7</code>), for cars that already have CarPlay. The Toolbox can prepare the plan and back up coding. Activation and vehicle writes are separate.</div>
   <div class="primary-row"><button type="button" id="carplay" class="secondary"><span class="spin"></span><span>Prepare full-screen CarPlay</span></button></div>
   <details>
     <summary>My unit has no CarPlay at all</summary>
-    <p class="hint">CarPlay activation is real now, backed by the MIT nbt-evo-toolkit: mint the CarPlay FSC (<code>0x0143</code>) under your own trust anchor, install your blobB, apply it, and set the <code>CARPLAY_SWT</code> coding bit (full ordered recipe in docs/CODING_FSC.md). Coding/FSC writes need your own <strong>PSdZData</strong> and the toolkit's owner-VIN consent gate; the local mint runs now, the two car-write steps follow the toolkit runbooks.</p>
+    <p class="hint">The activation plan outlines the prerequisites for your unit. This step does not activate CarPlay or enable wireless mirroring.</p>
     <div class="primary-row"><button type="button" id="carplay-activate" class="secondary"><span class="spin"></span><span>Prepare activation plan</span></button></div>
   </details>
 </section>
@@ -323,14 +418,15 @@ output{display:block;min-height:2.6rem;white-space:pre-wrap;overflow-wrap:anywhe
     <button type="button" id="code-fullscreen"><span class="spin"></span><span>Prepare full-screen CarPlay</span></button>
     <button type="button" id="code-fsc" class="ghost"><span class="spin"></span><span>Test FSC engine</span></button>
   </div>
-  <p class="hint">Full-screen = coding bit <code>CARPLAY_FULLSCREEN</code> (cars that already have CarPlay). To add CarPlay to a unit that has none, use <strong>Activate CarPlay</strong> in Step 5.</p>
+  <p class="hint">Full-screen = coding bit <code>CARPLAY_FULLSCREEN</code> (cars that already have CarPlay). Step 5 can prepare a CarPlay activation plan.</p>
 </section>
 
 <!-- ADD-ONS -->
 <section id="sec-addons" aria-disabled="true">
   <span class="eyebrow">Extras</span>
   <h2>Add-ons</h2>
-  <p class="sub">Community kits are included for noncommercial use. Install Android Auto before the tile or info pages. Save the Android companion from Included apps at the top.</p>
+  <p data-platform="entrynav2" hidden class="sub">EntryNav2 Android Auto includes its own compatibility checks.</p>
+  <p data-platform="nbt_evo" class="sub">Community kits are included for noncommercial use. Install Android Auto before the tile or info pages. Save the Android companion from Included apps at the top.</p>
   <div class="primary-row"><button type="button" id="addons-load" class="secondary"><span class="spin"></span><span>Refresh add-ons</span></button></div>
   <div id="addons"></div>
 </section>
@@ -343,7 +439,6 @@ output{display:block;min-height:2.6rem;white-space:pre-wrap;overflow-wrap:anywhe
   <div class="callout">Leaving root SSH open on a customer's car is a standing risk. Close it once you've verified everything.</div>
   <div class="primary-row">
     <button type="button" id="revert" class="danger"><span class="spin"></span><span>Close SSH (restore factory)</span></button>
-    <button type="button" id="quit" class="ghost">Quit</button>
   </div>
 </section>
 
@@ -360,10 +455,12 @@ output{display:block;min-height:2.6rem;white-space:pre-wrap;overflow-wrap:anywhe
   <p class="hint">Clear runs the same tested teardown the flasher uses, resets the unit, then waits ~60s and re-reads. It writes no files to the head unit.</p>
 </section>
 
+</main>
 <!-- STATUS -->
-<section>
+<section id="report">
   <div class="status-head"><span class="eyebrow">Status</span><span class="pill" id="pill">Not connected</span></div>
   <output id="status" role="status" aria-live="polite">Plug in the ENET cable and press “Find my car”, or type both IPs manually.</output>
+  <button type="button" id="quit" class="ghost">Quit Toolbox</button>
 </section>
 
 <p class="foot">
@@ -382,7 +479,9 @@ $("ssh-password").hidden=$("ssh-version").hidden=$("display-settings").hidden=py
 $("go-app-install").hidden=pythonBackend;
 $("python-app-install").hidden=!pythonBackend;
 let local="", detected=[], fingerprint="", busy=false;
-const state={sshOn:false, identified:false, ready:false, platform:"unknown", vin:"", gateOk:false};
+let unit="nbt_evo", bundleInfo=null;
+const tabs=[...$("unit-tabs").querySelectorAll('[role="tab"]')];
+const state={mirrorReady:false, sshOn:false, identified:false, ready:false, platform:"unknown", vin:"", gateOk:false};
 
 function setPill(k,t){const p=$("pill");p.dataset.k=k;p.textContent=t;}
 function stepState(id,s){$(id).dataset.state=s;}
@@ -391,15 +490,15 @@ function phase(){
   const canIdentify=pythonBackend?Boolean($("Head").value.trim()):haveIPs;
   const canUseApps=state.ready || (pythonBackend && state.identified && state.platform==="nbt_evo");
   for(const [id, allowed] of Object.entries({
-    sec2:haveIPs, sec3:canIdentify, sec4:canUseApps, sec5:state.identified && state.platform==="nbt_evo",
+    sec2:unit==="nbt_evo" && haveIPs && (!state.identified || state.platform==="nbt_evo"), sec3:canIdentify, sec4:canUseApps, sec5:state.identified && state.platform==="nbt_evo",
     sec6:state.sshOn, "sec-addons":state.identified && state.platform!=="unknown", "sec-coding":state.identified && state.platform==="nbt_evo"
   })){
     $(id).setAttribute("aria-disabled", String(!allowed));
     $(id).inert=busy || !allowed;
   }
-  stepState("st1", haveIPs?"done":"active");
+  stepState("st1", canIdentify?"done":"active");
   stepState("st2", state.sshOn?"done":(haveIPs?"active":""));
-  stepState("st3", state.identified?"done":(state.sshOn?"active":""));
+  stepState("st3", state.identified?"done":(canIdentify?"active":""));
   stepState("st4", "");
   stepState("st5", "");
   stepState("st6", "");
@@ -407,6 +506,12 @@ function phase(){
 }
 function controls(){
   $("sec1").inert=busy;
+  $("unit-tabs").inert=busy;
+  $("shortcuts").inert=busy;
+  $("mirror-card").inert=busy;
+  $("mirror-install").disabled=busy || !state.mirrorReady || !$("mirror-parked").checked || !$("mirror-carplay").checked;
+  $("mirror-remove").disabled=busy || !state.identified || state.platform!=="nbt_evo";
+  $("sec-recover").inert=busy || (state.identified && state.platform!=="nbt_evo");
   for(const id of ["find","selftest","inspect","recover","carplay","revert","quit","display-settings","apps-load","gate-check","hu-scan","hu-clear"]) if($(id)) $(id).disabled=busy;
   // The flash cannot be armed until the pre-flight gate has positively passed.
   $("unlock").disabled = busy || !state.gateOk || !($("riskack").checked && $("confirmunlock").value.trim().toUpperCase()==="UNLOCK");
@@ -417,10 +522,21 @@ function controls(){
   for(const id of ["find","selftest","unlock","inspect","apps-load","apps-go","carplay","revert","recover","quit"]){const b=$(id); if(b) b.dataset.busy=(busy&&!b.disabled)?"true":"false";}
   phase();
 }
-function resetFromIPs(){ state.sshOn=false; state.identified=false; state.ready=false; state.platform="unknown"; state.gateOk=false; state.vin=""; applyPlatform();
+function clearIdentification(){
+  state.identified=false; state.ready=false; state.platform="unknown"; state.vin=""; state.mirrorReady=false;
+  $("auth-vin").checked=false; $("code-vin").textContent="—"; $("idcard").hidden=true;
+  $("mirror-carplay").checked=$("mirror-parked").checked=false;
+  $("mirror-status").textContent="";
+  $("mirror-card").querySelector("details").open=false;
   clearMenus();
+  applyPlatform();
+}
+function resetFromIPs(){
+  state.sshOn=false; state.gateOk=false;
+  clearIdentification();
+  setPill("","Not connected");
+  $("status").textContent="Identify the unit to confirm the selected platform.";
   for(const f of ["GateFirmware","GateLine","Password","Version"]) $(f).value="";
-  $("auth-vin").checked=false; $("code-vin").textContent="—";
   $("riskack").checked=false; $("confirmunlock").value="";
   if($("gate-result")) $("gate-result").hidden=true;
   fingerprint=""; $("trust").hidden=true; $("Fingerprint").value=""; $("idcard").hidden=true;
@@ -435,7 +551,7 @@ $("display-settings").addEventListener("input",()=>{ $("custom-resolution").hidd
 function pick(){
   const item=detected[Number($("cars").value)]; if(!item)return;
   local=item.Local; $("Gateway").value=item.Gateway; $("Head").value=item.Head; resetFromIPs();
-  if(item.Head){setPill("ok","Car found");$("status").textContent="Head unit and gateway found. Continue to Enable SSH.";}
+  if(item.Head){setPill("ok","Car found");$("status").textContent="Head unit and gateway found. Confirm the target and identify the unit.";}
   else{setPill("warn","Gateway only");$("status").textContent="Gateway found. Enter the head-unit IP.";}
 }
 $("cars").addEventListener("change",pick);
@@ -518,17 +634,99 @@ $("unlock").onclick=async()=>{
 
 function platformOf(ver){const f=(ver||"").toUpperCase(); if(f.includes("NBTEVO_")||/\bNBT ?EVO\b/.test(f))return"nbt_evo"; if(f.includes("ENTRYEVO")||f.includes("ENTRYNAV")||f.includes("HU_ENTRY"))return"entrynav2"; return"unknown";}
 const PLATFORM_LABEL={nbt_evo:"NBT Evo (iDrive 5/6)",entrynav2:"EntryNav2 (EntryEVO)",unknown:"Not identified"};
-function applyPlatform(){
-  const p=state.platform, b=$("platform-banner");
-  if(p==="unknown"){ b.hidden=true; }
-  else { b.hidden=false; b.textContent="Connected unit: "+PLATFORM_LABEL[p]+(p==="entrynav2"
-    ? " — Native beta menus and EntryNav2 Android Auto. Confirm the display size."
-    : " — Review firmware and display compatibility below."); }
-  for(const sec of document.querySelectorAll('section[data-platform]')){
-    if(p!=="unknown" && sec.getAttribute('data-platform')!==p) sec.setAttribute('data-poff','1');
-    else sec.removeAttribute('data-poff');
+function renderBundle(){
+  if(!bundleInfo)return;
+  const entry=unit==="entrynav2";
+  const apps=entry?bundleInfo.EntryApps:[...bundleInfo.Apps,bundleInfo.Mirror];
+  const addons=bundleInfo.Addons.filter(a=>a.platform===unit);
+  $("bundle-label").textContent="Included apps · "+apps.length+" native menus and "+addons.length+" community add-on"+(addons.length===1?"":"s");
+  $("bundle-version").textContent="iDriveDeck "+bundleInfo.Release.replace("installer-","")+" · "+bundleInfo.Upstream.slice(0,8);
+  $("bundle-apps").replaceChildren();
+  for(const a of [...apps,...addons]){
+    const li=document.createElement("li"), note=document.createElement("small");
+    li.textContent=a.name;
+    note.textContent=a.note || a.version;
+    li.append(note);
+    $("bundle-apps").append(li);
   }
+  $("mirror-version").textContent="Airplay "+bundleInfo.MirrorVersion;
 }
+function applyPlatform(){
+  const p=state.platform, entry=unit==="entrynav2";
+  const banner=$("platform-banner");
+  banner.hidden=!state.identified;
+  banner.textContent=p==="unknown"?"Unrecognized unit. Installation is unavailable.":
+    "Connected to "+PLATFORM_LABEL[p]+(entry?" · Confirm your display size.":" · Review the compatibility report.");
+  for(const tab of tabs){
+    const active=tab.dataset.unit===unit;
+    tab.setAttribute("aria-selected",String(active));
+    tab.tabIndex=active?0:-1;
+  }
+  if(pythonBackend){
+    $("unit-tabs").hidden=$("shortcuts").hidden=false;
+    $("unit-panel").setAttribute("role","tabpanel");
+    $("unit-panel").setAttribute("aria-labelledby","tab-"+unit);
+    $("unit-summary").textContent=entry
+      ?"Native beta menus and Android Auto. Identify the unit, then select its panel size."
+      :"Standard and full-screen menus, iPhone mirroring and Android Auto. Identify the unit to check compatibility.";
+    $("menu-format").hidden=entry;
+    for(const option of $("app-mode").options)option.hidden=option.disabled=(option.value==="entrynav")!==entry;
+    $("app-mode").value=entry?"entrynav":"standard";
+    $("app-mode").disabled=entry;
+  }
+  for(const el of document.querySelectorAll("[data-platform]"))el.hidden=el.dataset.platform!==unit;
+  $("mirror-card").hidden=!pythonBackend || entry;
+  $("mirror-confirm").hidden=!state.mirrorReady;
+  $("mirror-state").textContent=state.mirrorReady?"Reference unit and display matched. Confirm both requirements below.":
+    (state.identified?"Unavailable on this configuration. ":"Identify your unit first. ")+"Requires NBT Evo V20153I, a detected 1280 × 480 display and wireless CarPlay.";
+  let step=0;
+  for(let i=1;i<=6;i++){
+    if($("st"+i).hidden)continue;
+    $("st"+i).querySelector(".n span").textContent=String(++step);
+    $("sec"+i).querySelector(".eyebrow").textContent="Step "+step;
+  }
+  renderBundle();
+}
+function switchUnit(tab){
+  if(busy || tab.dataset.unit===unit)return;
+  unit=tab.dataset.unit;
+  local=""; detected=[];
+  $("choice").hidden=true;
+  $("cars").replaceChildren();
+  for(const id of ["Head","Gateway","Key"])$(id).value="";
+  resetFromIPs();
+  if(location.hash)history.replaceState(null,"",location.pathname);
+  window.scrollTo(0,0);
+}
+for(const [index,tab] of tabs.entries()){
+  tab.onclick=()=>switchUnit(tab);
+  tab.onkeydown=e=>{
+    const target={ArrowRight:(index+1)%tabs.length,ArrowLeft:(index+tabs.length-1)%tabs.length,Home:0,End:tabs.length-1}[e.key];
+    if(target===undefined || busy)return;
+    e.preventDefault(); tabs[target].focus(); switchUnit(tabs[target]);
+  };
+}
+for(const id of ["mirror-carplay","mirror-parked"])$(id).onchange=controls;
+async function mirrorAction(install){
+  const action=install?"Install":"Remove", output=$("mirror-status");
+  if(busy || !state.identified || state.platform!=="nbt_evo" || (install && $("mirror-install").disabled))return;
+  const head=$("Head").value.trim();
+  if(!confirm(action+" iPhone mirroring on "+head+"? Keep the vehicle parked. Existing copies will be backed up."))return;
+  output.textContent="Checking the head unit and plugin…";
+  try{
+    const r=await request(install?"apps-install":"apps-uninstall",{
+      Head:head,Key:$("Key").value.trim(),mode:"mirror",apps:["Airplay"],
+      parked:$("mirror-parked").checked,wirelessCarPlay:$("mirror-carplay").checked
+    });
+    output.textContent=[r.Result,r.Backup && !r.Result?.includes(r.Backup)?"Backup: "+r.Backup:""].filter(Boolean).join("\n");
+    setPill(r.Ok?"ok":"warn",r.Ok?"Done":"Check mirroring");
+  }catch(e){output.textContent=e.message;setPill("bad","Mirroring error");}
+  $("status").textContent=output.textContent;
+  $("mirror-carplay").checked=$("mirror-parked").checked=false;
+  controls();
+}
+$("mirror-install").onclick=()=>mirrorAction(true);
+$("mirror-remove").onclick=()=>mirrorAction(false);
 function showCarplay(){ $("id-cp").textContent="coding bit CARPLAY_FULLSCREEN (+ FSC 0x0143 to activate)"; }
 
 async function vehicle(action){
@@ -542,6 +740,13 @@ async function vehicle(action){
   if(body.DisplayResolution==="custom"){ const w=$("display-width"),h=$("display-height");
     if(!w.value||!h.value||!w.checkValidity()||!h.checkValidity()){setPill("warn","Check resolution");$("status").textContent="Enter width 800–1920 and height 480–720.";return;}
     body.DisplayResolution=w.value+"x"+h.value; }
+  if(action==="inspect" && pythonBackend){
+    clearIdentification();
+    state.gateOk=false;
+    $("gate-result").hidden=true;
+    $("riskack").checked=false;
+    $("confirmunlock").value="";
+  }
   setPill("run", action==="install"?"Installing":action==="carplay"?"Patching":"Reading");
   $("status").textContent=action==="install"?"Installing and reading back every file… keep iDrive on.":
     action==="carplay"?"Applying the CarPlay aspect-ratio patch…":"Reading the head unit…";
@@ -551,18 +756,19 @@ async function vehicle(action){
     if(action==="inspect"){
       clearMenus();
       state.identified=pythonBackend ? r.Connected===true : Boolean(r.Version && (!r.Fingerprint || r.Fingerprint===fingerprint));
-      state.ready=r.Ready===true;
+      state.ready=state.identified && r.Ready===true;
       $("lock-recovery").hidden=r.CanRecover!==true;
       $("idcard").hidden=!state.identified; $("id-fw").textContent=r.Version||"—"; $("id-disp").textContent=r.Display||"—";
-      $("id-gauge").textContent=r.Ready?"supported ✓":"not a supported build";
-      const platform=r.Platform||platformOf(r.Version);
+      $("id-gauge").textContent=state.ready?"supported ✓":"not a supported build";
+      const detectedPlatform=r.Platform||platformOf(r.Version);
+      const platform=state.identified && ["nbt_evo","entrynav2"].includes(detectedPlatform)?detectedPlatform:"unknown";
+      if(platform!=="unknown" && pythonBackend)unit=platform;
+      state.mirrorReady=state.ready && platform==="nbt_evo" && r.MirrorReady===true;
+      if(platform==="unknown" && pythonBackend)state.ready=false;
+      if(platform==="entrynav2")state.sshOn=false;
       if(state.platform!==platform){state.gateOk=false;$("gate-result").hidden=true;}
       state.platform=platform; showCarplay(); applyPlatform();
       if(pythonBackend && state.identified && platform!=="unknown"){
-        const entry=platform==="entrynav2";
-        for(const o of $("app-mode").options)o.disabled=(o.value==="entrynav")!==entry;
-        $("app-mode").value=entry?"entrynav":"standard";
-        $("app-mode").disabled=entry;
         await loadMenus(true);
         await loadAddons();
       }
@@ -611,7 +817,7 @@ async function loadMenus(quiet=false){
   const mode=$("app-mode").value, host=$("app-list");
   host.replaceChildren();
   $("mode-note").textContent=mode==="fullscreen"
-    ? "Includes the shared full-screen runtime. Remove standard menus before switching. Select all full-screen apps on removal to also remove the runtime."
+    ? "Includes the shared runtime and ID6 App Updates. Select all installed full-screen menus when updating. Remove standard menus before switching. Select all full-screen apps on removal to also remove the runtime."
     : mode==="entrynav" ? "Choose the actual panel size. Each app is checked against the connected unit."
     : "Remove full-screen menus and their runtime before switching to standard.";
   try{
@@ -651,7 +857,7 @@ $("apps-go").onclick=async()=>{
     $("status").textContent=[r.Result,(r.Log||[]).join("\n")].filter(Boolean).join("\n")||"Done.";
   }catch(e){ if(e.message==="__NO_ENDPOINT__")return endpointMissing("Apps"); setPill("bad","Error");$("status").textContent=e.message; }
 };
-$("carplay-activate").onclick=()=>{ if(confirm("Attempt to activate CarPlay on this unit? The local FSC mint runs; car-write steps need your PSdZData + consent VIN and follow the toolkit runbooks.")) vehicle("carplay-activate"); };
+$("carplay-activate").onclick=()=>{ if(confirm("Prepare a CarPlay activation plan? This will not activate CarPlay.")) vehicle("carplay-activate"); };
 
 // ---- Coding & FSC (toolkit) ----
 async function codingOp(cmd,body,pill){
@@ -748,6 +954,7 @@ $("revert").onclick=async()=>{
   finally{controls();}
 };
 $("quit").onclick=async()=>{ try{await request("quit");}catch(e){} setPill("","Closed");$("status").textContent="Toolbox closed. You can close this tab."; };
+applyPlatform();
 controls();
 // Self-check on launch: the app validates its own environment before you touch a car.
 (async()=>{ try{
@@ -756,13 +963,8 @@ controls();
     if(!info.Ok){setPill("bad","Check bundle");$("status").textContent=info.Result;return;}
     $("ver").textContent=info.Version;
     $("bundle-info").hidden=false;
-    $("bundle-label").textContent=info.Apps.length+" native apps and "+info.Addons.length+" community add-ons included";
-    $("bundle-version").textContent="iDriveDeck "+info.Upstream.slice(0,8)+" · Full-screen and EntryNav2 "+info.Release;
-    for(const a of [...info.Apps,...info.Addons]){
-      const li=document.createElement("li");
-      li.textContent=a.name+" · "+(a.note || a.version+" · "+a.platform);
-      $("bundle-apps").appendChild(li);
-    }
+    bundleInfo=info;
+    renderBundle();
   }
   const r=await request("selfcheck");
   const w=r.Warnings||[];

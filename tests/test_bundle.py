@@ -25,8 +25,11 @@ class BundleTests(unittest.TestCase):
     def test_complete_versions(self):
         info = toolbox.bundle_info({})
         self.assertTrue(info["Ok"], info)
-        self.assertEqual(len(info["Apps"]), 13)
+        self.assertEqual(len(info["Apps"]), 16)
         self.assertEqual(len(info["Addons"]), 4)
+        self.assertEqual(len(info["EntryApps"]), 12)
+        self.assertEqual(info["Mirror"]["app"], "Airplay")
+        self.assertEqual(info["MirrorVersion"], "v2.0.2")
         self.assertIn(info["Version"], (ROOT / "source/index.html").read_text())
         pins = json.loads((ROOT / "scripts/bundle-sources.json").read_bytes())
         index = bundle.verify()
@@ -45,7 +48,7 @@ class BundleTests(unittest.TestCase):
             for panel in menus.DISPLAYS:
                 selected = [a for a in menus.items(mode) if not a["wide_only"] or panel == "1280x480"]
                 folders = menus.prepare(selected, mode, panel, "169.254.42.3", bundle.ROOT)
-                self.assertEqual(len(folders), 13 if mode == "fullscreen" or panel == "1280x480" else 10)
+                self.assertEqual(len(folders), 16 if mode == "fullscreen" or panel == "1280x480" else 13)
                 connectors = set()
                 for name, files in folders.items():
                     self.assertEqual(files["gateway-ip.txt"], b"169.254.42.3\n")
@@ -64,6 +67,19 @@ class BundleTests(unittest.TestCase):
                     self.assertEqual(folders[menus.LIBRARY]["panel.txt"].decode().strip(), panel)
                 else:
                     self.assertIn("exhaust-flap-worker-qnx", folders["MhdMaps"])
+
+    def test_mirror_is_native_and_has_redistribution_files(self):
+        with bundle.archive("airplay.zip") as z:
+            payload = menus.native_files(z, "Airplay")
+        self.assertEqual(len(payload), 7)
+        for f in ("libAirplay.so", "airplay-receiver-qnx"):
+            self.assertEqual(payload[f][:6], b"\x7fELF\x01\x01")
+            self.assertEqual(int.from_bytes(payload[f][18:20], "little"), 40)  # ARM
+        with bundle.archive("licenses/airplay/AirPlay-receiver-source.zip") as z:
+            self.assertIsNone(z.testzip())
+        self.assertIn(b"MIT License", bundle.read("licenses/airplay/LICENSE.txt"))
+        self.assertIn(b"GNU GENERAL PUBLIC LICENSE", bundle.read(
+            "licenses/airplay/AirPlay-receiver-UxPlay-GPL-3.0-LICENSE"))
 
     def test_bootmod3_menu_matches_binary(self):
         with bundle.archive("bootmod3.zip") as z:

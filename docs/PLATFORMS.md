@@ -4,12 +4,14 @@ The wizard checks the connected unit before offering installations. A successful
 
 | Capability | NBT Evo | EntryNav2 |
 |---|---|---|
-| Menus | Twelve standard or full-screen menus | Twelve native beta menus |
-| Displays | 800 × 480, 960 × 480, 1280 × 480, 1440 × 540 and 1920 × 720 | Select 800 × 480 or 1280 × 480 |
+| Menus | Fifteen standard or full-screen iDriveDeck menus plus separate legacy HUD and mirroring options | Twelve native beta menus |
+| Displays | 800 × 480, 960 × 480, 1280 × 480, 1440 × 540 and 1920 × 720 | Select 800 × 480, 1280 × 480 or 1440 × 540 |
 | Compatibility | Exact firmware and both approved framework hashes in [profiles.json](../packages/profiles.json) | ARM Linux and one of three exact framework pairs in the bundled beta archive |
 | Android Auto | NBT-AAD with optional tile and info pages | EntryNav2 Android Auto |
+| [iPhone Screen Mirroring](MIRRORING.md) | ID6 V20153I, 1280 × 480 and working wireless CarPlay | Unavailable |
 | Coding and CarPlay plans | Available separately | Unavailable |
 
+- Full-screen iDrive Appearance and Airplay both register connector 248. Use one at a time. Standard iDrive Appearance uses a different connector.
 - The standard Road Jet and BEAMer menus require 1280 × 480. Use only while parked.
 - Legacy HUD Gauges requires the reference N18032I 340i with factory HUD, a 1280 × 480 panel and its reference gateway. Upstream retired this menu.
 - The three EntryNav2 profiles correspond to W2408C1R, Q2051B1R and C1643D1R. The Toolbox checks the hashes and the kit’s compatibility report. Unknown profiles stay blocked.
