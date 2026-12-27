@@ -102,6 +102,51 @@ class Snapshots(unittest.TestCase):
         (self.live / menus.LIBRARY / "id6-library-fullscreen-qnx").write_bytes(b"other runtime")
         self.assertFalse(self.call("restore")["Ok"])
 
+    def test_damaged_before_capture_cannot_replace_healthy_release_files(self):
+        self.assertTrue(apps.install(self.body)["Ok"])
+        for filename in ("libBoostDeck.so", "BoostDeck.xml", "boostdeck-collector-qnx"):
+            with self.subTest(file=filename):
+                path = self.live / "BoostDeck" / filename
+                original = path.read_bytes()
+                path.write_bytes(b"")
+                saved = self.call("create")
+                self.assertTrue(saved["Ok"], saved)
+                self.choose(saved["Backup"])
+                path.write_bytes(original)
+                before = tree(self.live)
+                for action in ("check", "restore"):
+                    result = self.call(action)
+                    self.assertFalse(result["Ok"], result)
+                    self.assertIn(filename, result["Result"])
+                self.assertEqual(tree(self.live), before)
+
+    def test_partial_restore_checks_all_shared_files_before_and_under_lock(self):
+        self.assertTrue(apps.uninstall(self.body)["Ok"])
+        self.body.update(mode="fullscreen")
+        self.assertTrue(apps.install(self.body)["Ok"])
+        self.choose(apps.uninstall(self.body)["Backup"])
+        library = self.live / menus.LIBRARY / ("lib" + menus.LIBRARY + ".so")
+        original = library.read_bytes()
+        library.unlink()
+        for action in ("check", "restore"):
+            result = self.call(action)
+            self.assertFalse(result["Ok"], result)
+            self.assertIn(library.name, result["Result"])
+        library.write_bytes(original)
+        self.assertTrue(self.call("check")["Ok"])
+        workspace = apps._workspace
+
+        def change_after_check(*args):
+            library.write_bytes(b"changed")
+            return workspace(*args)
+
+        with patch.object(apps, "_workspace", change_after_check):
+            result = self.call("restore")
+        self.assertFalse(result["Ok"], result)
+        self.assertIn("shared runtime changed", result["Result"])
+        self.assertFalse((self.live / "ID6FullBoostDeck").exists())
+        self.assertFalse((self.saved / ".tbw-lock").exists())
+
     def test_changed_file_blocks_even_after_successful_check(self):
         path = self.capture()
         self.assertTrue(self.call("check")["Ok"])
@@ -259,6 +304,19 @@ class EntrySnapshots(unittest.TestCase):
         restored = apps.backups(self.body, "restore")
         self.assertTrue(restored["Ok"], restored)
         self.assertEqual(tree(self.live), original)
+
+    def test_verify_detects_newer_live_release_before_staging(self):
+        self.assertTrue(apps.install(self.body)["Ok"])
+        saved = apps.backups(self.body, "create")
+        item = next(i for i in apps.backups(self.body, "list")["Items"] if i["path"] == saved["Backup"])
+        self.body.update(id=item["id"], digest=item["digest"])
+        (self.live / "ShiftDeck/VERSION").write_text("other release")
+        before = tree(self.root)
+        for action in ("check", "restore"):
+            result = apps.backups(self.body, action)
+            self.assertFalse(result["Ok"], result)
+            self.assertIn("ShiftDeck differs", result["Result"])
+            self.assertEqual(tree(self.root), before)
 
     def test_unknown_existing_version_stops_batch_and_disables_restore(self):
         self.assertTrue(apps.install(self.body)["Ok"])

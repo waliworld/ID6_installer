@@ -1,5 +1,11 @@
 # Change notes
 
+## iDrive Toolbox v0.7.1
+
+- Checks required NBT Evo release files against the bundled package, including damage that predates a backup. Older or modified program files can still be exported for review.
+- Checks every required file in the shared full-screen runtime before a partial restore. Checks again under the installation lock.
+- Checks existing EntryNav2 app versions during Verify and again before making changes.
+
 ## iDrive Toolbox v0.7.0
 
 - Adds on-unit backup history, manual menu snapshots, SHA-256 verification, ZIP export and confirmed restore. Preserves the replaced folders and verifies the restored files.

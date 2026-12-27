@@ -68,15 +68,23 @@ def _expected(name, directory, raw):
     return rows
 
 
-def restore_plan(item):
+def restore_plan(body, item):
     ids = {snapshots.entry_name(m["app"]): m["app"] for m in menus.items("entrynav")}
     chosen = menus.plan({"mode": "entrynav", "apps": [ids[n] for n in item["apps"]]})
-    expected = set()
-    for name, directory, _, raw, _ in payloads(chosen, item["version"], item["display"]):
-        expected.update(_expected(name, directory, raw))
-    if expected != set(item["entries"]):
+    kits = {snapshots.entry_name(name): _expected(name, directory, raw)
+            for name, directory, _, raw, _ in payloads(chosen, item["version"], item["display"])}
+    if set().union(*kits.values()) != set(item["entries"]):
         raise ValueError("EntryNav2 requires an exact copy of the bundled release for this display.")
+    # Check the current installation too. change() repeats this under the
+    # operation lock before running the first kit.
+    for name, expected in kits.items():
+        _check_previous(name, _state(body, name), expected)
     return chosen
+
+
+def _check_previous(name, previous, expected):
+    if previous and previous != expected:
+        raise ValueError(f"{name} differs from the bundled kit. Cannot verify rollback for this selection.")
 
 
 LOCK = "/tmp/tbw-entry.lock"
@@ -182,8 +190,8 @@ def change(body, chosen, profile, remote_hash, removing=False, *, restore=None, 
             prior[name] = {line for line in saved if line.split()[-1].split("/")[0] == name}
             if removing and not prior[name]:
                 raise ValueError(f"{name} is missing. Check the installed selection.")
-            if prior[name] and prior[name] != expected[name] and (restore or len(kits) > 1):
-                raise ValueError(f"{name} differs from the bundled kit. Cannot guarantee multi-app rollback.")
+            if restore or len(kits) > 1:
+                _check_previous(name, prior[name], expected[name])
         for name in kits:
             if _state(body, name) != prior[name]:
                 raise ValueError(f"{name} changed during staging.")

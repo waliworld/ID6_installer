@@ -1,6 +1,6 @@
 # iDrive Toolbox
 
-**[Download the v0.7.0 portable Toolbox](https://github.com/waliworld/ID6_installer/raw/refs/heads/main/dist/iDrive-Toolbox-v0.7.0-portable.zip)** · [Quick start](Quick%20Start.md) · [Standalone builds](https://github.com/waliworld/ID6_installer/actions/workflows/release.yml)
+**[Download the v0.7.1 portable Toolbox](https://github.com/waliworld/ID6_installer/raw/refs/heads/main/dist/iDrive-Toolbox-v0.7.1-portable.zip)** · [Quick start](Quick%20Start.md) · [Standalone builds](https://github.com/waliworld/ID6_installer/actions/workflows/release.yml)
 
 One desktop app includes the native menus, community kits, Android companions, compatibility checks and recovery tools. Choose **NBT Evo** or **EntryNav2** at the top to browse the included apps offline. Identification checks the connected unit independently and switches to the matching tab. The installer reads local packages and never fetches code during a vehicle session.
 

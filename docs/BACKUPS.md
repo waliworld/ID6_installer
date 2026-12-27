@@ -16,10 +16,10 @@ Open **Backup & Restore** in the desktop header. **Head unit** shows menu backup
 
 | Type | Behavior |
 |---|---|
-| NBT Evo standard menus | Complete folders with matching menu manifests, supported firmware and detected display. |
-| NBT Evo full-screen | Checks the shared renderer and panel. Keep a complete manual backup before changing formats. A partial set requires its matching runtime. |
+| NBT Evo standard menus | Every required program file must match the bundled release for the detected display and firmware. Saved gateway addresses and extra settings are preserved. |
+| NBT Evo full-screen | Checks the complete shared runtime and panel. Keep a complete manual backup before changing formats. A partial set requires its matching runtime. |
 | iPhone mirroring | Requires the supported NBT Evo configuration and working wireless CarPlay. |
-| EntryNav2 | Restores only a saved menu set that matches the bundled kit byte for byte. It runs the matching verified installer and checks the resulting folders. External settings and system state are outside this check. |
+| EntryNav2 | Restores only a saved menu set that matches the bundled kit byte for byte. Verify also checks any existing copies of the selected menus before enabling Restore. It runs the matching verified installer and checks the resulting folders. External settings and system state are outside this check. |
 | Legacy or incomplete folders | Shown for manual review if recognizable. The Toolbox cannot establish their original checksums. |
 | Community add-ons | Use the kit's own removal or recovery instructions. These kits manage files outside the menu area. |
 | Coding files | Local read-only history with S-record length and checksum checks. New backups have a separate SHA-256 record. These checks cannot establish coding authenticity, vehicle compatibility or a valid signature. No coding restore or ECU write is included. |

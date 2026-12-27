@@ -120,7 +120,7 @@ def mirror_eligible(profile):
             and profile.get("Firmware") == "V20153I" and profile.get("Display") == "1280x480")
 
 
-def _conflicts(head, key, payloads, runtime_hashes=None):
+def _conflicts(head, key, payloads):
     connectors = {ET.fromstring(files[name + ".manifest"]).findtext(
         "config/dependencies/pluginAppConnector/id"): name for name, files in payloads.items()}
     if len(connectors) != len(payloads):
@@ -157,7 +157,7 @@ def _conflicts(head, key, payloads, runtime_hashes=None):
             runtime = payloads[menus.LIBRARY]
             for filename in ("id6-library-fullscreen-qnx", "panel.txt"):
                 current = _remote_hash(head, key, f"{PLUGINS}/{menus.LIBRARY}/{filename}")
-                if current != (runtime_hashes[filename] if runtime_hashes else hashlib.sha256(runtime[filename]).hexdigest()):
+                if current != hashlib.sha256(runtime[filename]).hexdigest():
                     return ("Full-screen runtime or panel changed. Select all installed full-screen "
                             "menus together or remove the previous set first.")
             runtime_checked = True
@@ -238,7 +238,16 @@ fi
 """
     if source:
         if mode == "fullscreen" and menus.LIBRARY not in names:
-            script += '[ "$renderer" = ' + shlex.quote(source["renderer"]) + ' ] || exit 1\n'
+            # A partial restore uses the installed library. Check that the
+            # complete inventory is still the one approved before the lock.
+            script += "runtime_digest=" + shlex.quote(source["runtime_digest"]) + "\n"
+            script += r"""
+inventory "$plugins" ID6LibraryLab > "$backup/.runtime-check" || exit 1
+[ "$(digest "$backup/.runtime-check")" = "$runtime_digest" ] || {
+    echo "The shared runtime changed. Check the installed menus again." >&2
+    exit 1
+}
+"""
         # Verify the very same unit and receipt inside the publication lock.
         script += "source=" + shlex.quote(source["path"]) + "\n"
         script += "expected=" + shlex.quote(source["digest"]) + "\n"
@@ -457,14 +466,13 @@ def _restore_ready(body, profile, item):
     if item["vin"] != "-" and item["vin"] != snapshots.vin_tag(body):
         raise ValueError("Re-identify the original VIN before restoring this backup.")
     if mode == "entrynav":
-        return entrynav.restore_plan(item)
+        return entrynav.restore_plan(body, item)
     if mode == "mirror" and not mirror_eligible(profile):
         raise ValueError("Mirroring requires the reference head unit.")
     if "HudTest" in item["apps"] and (profile["Firmware"] != "N18032I" or panel != "1280x480"):
         raise ValueError("HUD Gauges requires the original reference configuration.")
     head, key = body["Head"], body.get("Key")
     names = item["apps"]
-    hashes = {line.split()[3]: line.split()[1] for line in item["entries"] if line.startswith("F ")}
     selected = [name.removeprefix("ID6Full") for name in names if name != menus.LIBRARY]
     if len(menus.TUNING.intersection(selected)) > 1:
         raise ValueError("This backup contains conflicting tuning suites.")
@@ -474,31 +482,35 @@ def _restore_ready(body, profile, item):
     if panel != "1280x480" and any(app["wide_only"] for app in chosen):
         raise ValueError("This menu requires the 1280 × 480 display.")
     expected = menus.prepare(chosen, mode, panel, "", PACKAGES)
-    runtime = None
+    entries = list(item["entries"])
     if mode == "fullscreen":
-        library = menus.LIBRARY
-        files = ("id6-library-fullscreen-qnx", "panel.txt")
-        runtime = {f: hashes.get(library + "/" + f) for f in files}
-        panel_hash = hashlib.sha256((panel + "\n").encode()).hexdigest()
-        if library not in names:
-            if _remote_hash(head, key, f"{PLUGINS}/{library}/{library}.manifest") != hashlib.sha256(
-                    expected[library][library + ".manifest"]).hexdigest():
-                raise ValueError("Restore the matching full-screen runtime with its menus.")
-            runtime = {f: _remote_hash(head, key, f"{PLUGINS}/{library}/{f}") for f in files}
-        if runtime[files[0]] != item["renderer"] or runtime[files[1]] != panel_hash:
-            raise ValueError("The shared runtime or display does not match this full-screen set.")
-    modes = {line.split()[3]: line.split()[2] for line in item["entries"] if line.startswith("F ")}
-    for name in names:
-        # Only restore complete, known plugins. Preserve the saved settings.
-        required = {f for f in expected[name] if f != "gateway-ip.txt"}
-        if not all(f"{name}/{file}" in hashes for file in required):
-            raise ValueError(f"Incomplete {name} backup. Export it for review.")
-        if any(modes[f"{name}/{f}"] != "1" for f in required if f.endswith("-qnx")):
-            raise ValueError(f"A worker in {name} is not executable.")
-        manifest = name + ".manifest"
-        if hashes[f"{name}/{manifest}"] != hashlib.sha256(expected[name][manifest]).hexdigest():
-            raise ValueError(f"Unrecognized {name} manifest. Export it for review.")
-    conflict = _conflicts(head, key, expected, runtime)
+        renderer = expected[menus.LIBRARY]["id6-library-fullscreen-qnx"]
+        if hashlib.sha256(renderer).hexdigest() != item["renderer"]:
+            raise ValueError("The saved renderer differs from this release. Export it for review.")
+        if menus.LIBRARY not in names:
+            live = snapshots.remote(body, snapshots.COMMON + "\ninventory " +
+                                    shlex.join([PLUGINS, menus.LIBRARY]))
+            item["runtime_digest"] = hashlib.sha256((live + "\n").encode()).hexdigest()
+            entries.extend(live.splitlines())
+
+    # The receipt proves the saved bytes are unchanged. Independently check
+    # the release files against the appropriate panel's packaged resources.
+    files = {}
+    for line in entries:
+        if line.startswith("F "):
+            _, digest, executable, path = line.split()
+            files[path] = (digest, executable)
+    for name, payload in expected.items():
+        for filename, data in payload.items():
+            if filename == "gateway-ip.txt":
+                continue  # A per-car setting, already covered by the saved inventory.
+            path = f"{name}/{filename}"
+            digest, executable = files.get(path, (None, None))
+            if digest != hashlib.sha256(data).hexdigest():
+                raise ValueError(f"Missing or different release file: {path}. Export the backup for review.")
+            if filename.endswith("-qnx") and executable != "1":
+                raise ValueError(f"The worker {path} is not executable.")
+    conflict = _conflicts(head, key, expected)
     if conflict:
         raise ValueError(conflict)
     return chosen
@@ -541,7 +553,7 @@ def backups(body, action):
         try:
             chosen = _restore_ready(body, c, item)
         except (ValueError, KeyError, OSError, ET.ParseError, zipfile.BadZipFile) as exc:
-            return {"Ok": False, "Verified": True, "Result": f"Files verified. Restore unavailable. {exc}"}
+            return {"Ok": False, "Verified": True, "Result": f"Saved checksums match. Restore blocked. {exc}"}
         if action == "check":
             return {"Ok": True, "Verified": True, "Apps": item["apps"],
                     "Result": "Checksums and compatibility verified. " + ", ".join(item["apps"])}
