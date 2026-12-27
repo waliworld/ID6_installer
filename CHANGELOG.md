@@ -1,5 +1,12 @@
 # Change notes
 
+## iDrive Toolbox v0.7.0
+
+- Adds on-unit backup history, manual menu snapshots, SHA-256 verification, ZIP export and confirmed restore. Preserves the replaced folders and verifies the restored files.
+- Checks NBT Evo file operations before taking the lock. Removes the inactive legacy lock action from the desktop workflow and reports locks for review.
+- Adds EntryNav2 rollback across supported menu selections and exact-kit restore. Rejects automatic restore for unverified or incompatible snapshots.
+- Validates local coding file structure, records a checksum and shows read-only coding history. See the [backup guide](docs/BACKUPS.md).
+
 ## iDrive Toolbox v0.6.1
 
 - Renames the desktop app and downloads to iDrive Toolbox. New coding backups default to `~/iDrive Toolbox/Backups`. Previous backups and installation markers stay in their original locations.

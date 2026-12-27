@@ -158,7 +158,7 @@ section,details,button,input,select{scroll-margin-top:108px}
   .step{gap:4px;padding:5px 3px}
   .kv{grid-template-columns:1fr}
 }
-#dme-open{margin-left:auto;font-size:.87rem;min-height:42px;white-space:nowrap}
+#dme-open{margin-left:0;font-size:.87rem;min-height:42px;white-space:nowrap}
 #dme{width:min(580px,calc(100% - 24px));padding:20px;border-radius:16px;border:1px solid #374a62;
   color:var(--ink);background:var(--panel);box-shadow:0 18px 70px #0008;max-height:92vh}
 #dme::backdrop{background:rgba(2,6,13,.8)}
@@ -187,6 +187,39 @@ section,details,button,input,select{scroll-margin-top:108px}
 }
 @media(max-width:390px){header .logo{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#backup-open{margin-left:auto;background:#243244;color:#e9f3ff;min-height:42px;font-size:.87rem;padding:8px 12px}
+#backup-open svg{color:var(--brand-2)}
+#backups{width:min(620px,calc(100% - 20px));max-height:94vh;padding:20px;border-radius:16px;border:1px solid #374a62;
+  color:var(--ink);background:var(--panel);box-shadow:0 18px 70px #0008}
+#backups::backdrop{background:rgba(2,6,13,.8)}
+#backup-close{margin-left:auto;min-width:42px;min-height:42px;padding:0;font-size:1.4rem}
+#backup-title{font-size:1.25rem}
+#backup-tabs{display:flex;background:var(--panel-2);padding:4px;border-radius:10px;margin:14px 0}
+#backup-tabs button{flex:1;background:transparent;color:var(--mut);font-size:.9rem;min-height:38px;padding:7px}
+#backup-tabs [aria-pressed=true]{background:#283647;color:#fff;box-shadow:inset 0 -2px var(--brand)}
+#backup-actions{display:flex;gap:10px;align-items:flex-end}
+#backup-format{flex:1;min-width:0;margin:0}
+#backups select{min-width:0;max-width:100%}
+#backup-content h3{margin:0;font-size:1rem}
+#backup-refresh{margin-left:auto;font-size:.86rem;padding:5px 12px;min-height:34px}
+#backup-history{display:grid;gap:6px;max-height:26vh;overflow:auto;margin-top:10px}
+#backup-history button,#backup-history article{display:block;min-width:0;background:var(--panel-2);color:var(--ink);
+  padding:10px 12px;font-size:.92rem;text-align:left;border-radius:9px;border:1px solid var(--line);overflow-wrap:anywhere}
+#backup-history [aria-pressed=true]{border-color:var(--brand);background:#241a14}
+#backups small{display:block;overflow-wrap:anywhere;font-size:.82rem;line-height:1.5}
+#backup-detail{margin-top:12px;overflow-wrap:anywhere}
+#backup-buttons{gap:8px;margin-top:12px}
+#backup-buttons button{min-width:0;padding:8px 10px;font-size:.9rem}
+#backup-status{min-height:0;margin-top:12px;font-size:.9rem}
+#backup-status[data-kind=bad]{color:#ffb3b3}
+#backup-status[data-kind=ok]{color:#9fe7bd}
+@media(max-width:615px){
+  header{flex-wrap:wrap}
+  .topline{flex:1 1 calc(100% - 68px)}
+  #backup-open,#dme-open{flex:1 1 auto}
+  #backups{padding:14px}
+  #backup-create{padding:8px;font-size:.88rem}
+}
 </style>
 
 <header>
@@ -197,7 +230,11 @@ section,details,button,input,select{scroll-margin-top:108px}
       <circle cx="16" cy="19" r="2" fill="var(--ink)" stroke="var(--ink)"/>
     </svg>
   </div>
-  <div class="topline"><h1>iDrive Toolbox</h1><span class="badge" id="ver">v0.6.1</span></div>
+  <div class="topline"><h1>iDrive Toolbox</h1><span class="badge" id="ver">v0.7.0</span></div>
+  <button type="button" id="backup-open" aria-haspopup="dialog" hidden>
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2"/></svg>
+    Backup &amp; Restore
+  </button>
   <button type="button" id="dme-open" class="secondary" aria-haspopup="dialog" hidden>
     <svg width="18" height="20" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
       <path d="M4 1h8l5 5v15H3V1zM12 1v6h5M6 12h8m-8 4h5"/>
@@ -205,6 +242,41 @@ section,details,button,input,select{scroll-margin-top:108px}
     DME files
   </button>
 </header>
+<dialog id="backups" aria-labelledby="backup-title">
+  <div class="status-head">
+    <div><span class="eyebrow" id="backup-unit">iDrive</span><h2 id="backup-title">Backup &amp; Restore</h2></div>
+    <button type="button" id="backup-close" class="ghost" aria-label="Close backups">×</button>
+  </div>
+  <div id="backup-tabs" role="group" aria-label="Backup location">
+    <button id="backup-menus" type="button" aria-pressed="true">Head unit</button>
+    <button id="backup-coding" type="button" aria-pressed="false">Coding files</button>
+  </div>
+  <div id="backup-content">
+    <div id="backup-actions">
+      <label id="backup-format">Menu group
+        <select id="backup-mode">
+          <option value="standard">Standard menus</option>
+          <option value="fullscreen">Full-screen menus</option>
+          <option value="mirror">iPhone mirroring</option>
+          <option value="entrynav">EntryNav2 menus</option>
+        </select>
+      </label>
+      <button type="button" id="backup-create" class="secondary">Back up now</button>
+    </div>
+    <p class="hint" id="backup-note"></p>
+    <div class="status-head"><h3>Backup history</h3><button type="button" id="backup-refresh" class="ghost">Refresh</button></div>
+    <div id="backup-history"></div>
+    <div id="backup-detail" hidden>
+      <strong id="backup-names"></strong><small id="backup-path"></small>
+      <div id="backup-buttons" class="primary-row">
+        <button type="button" class="secondary" id="backup-check">Verify</button>
+        <button type="button" class="secondary" id="backup-export">Export ZIP</button>
+        <button type="button" id="backup-restore" disabled>Restore</button>
+      </div>
+    </div>
+  </div>
+  <output id="backup-status" role="status" aria-live="polite"></output>
+</dialog>
 <dialog id="dme" aria-labelledby="dme-title" aria-describedby="dme-intro">
   <div class="status-head">
     <div>
@@ -641,7 +713,8 @@ function phase(){
 function controls(){
   $("sec1").inert=busy;
   $("unit-tabs").inert=busy;
-  $("dme-open").disabled=busy;
+  $("dme-open").disabled=$("backup-open").disabled=$("backup-close").disabled=busy;
+  $("backup-content").inert=$("backup-tabs").inert=busy;
   $("shortcuts").inert=busy;
   $("mirror-card").inert=busy;
   $("mirror-install").disabled=busy || !state.mirrorReady || !$("mirror-parked").checked || !$("mirror-carplay").checked;
@@ -701,6 +774,7 @@ async function request(action,body={}){
       const error=await r.json().catch(()=>null);
       throw new Error(error?.Result || "The local toolbox could not process this request.");
     }
+    if(action==="backup-export" && r.headers.get("Content-Type")==="application/zip")return await r.blob();
     return await r.json();
   }finally{busy=false;controls();}
 }
@@ -769,6 +843,128 @@ $("unlock").onclick=async()=>{
 
 function platformOf(ver){const f=(ver||"").toUpperCase(); if(f.includes("NBTEVO_")||/\bNBT ?EVO\b/.test(f))return"nbt_evo"; if(f.includes("ENTRYEVO")||f.includes("ENTRYNAV")||f.includes("HU_ENTRY"))return"entrynav2"; return"unknown";}
 const PLATFORM_LABEL={nbt_evo:"NBT Evo (iDrive 5/6)",entrynav2:"EntryNav2 (EntryEVO)",unknown:"Not identified"};
+// This dialog never takes a restore path from an input or a downloaded archive.
+function initBackups(){
+  const dialog=$("backups"), history=$("backup-history"), status=$("backup-status");
+  let coding=false, selected=null, locked=false, verified=false;
+  const label={install:"Before update",remove:"Before removal",save:"Manual backup",restore:"Before restore"};
+  const formats={standard:"Standard",fullscreen:"Full-screen",entrynav:"EntryNav2",mirror:"Airplay"};
+  const date=item=>item.created?new Date(item.created*1000).toLocaleString():"Earlier backup";
+  const target=()=>({Head:$("Head").value.trim(),Key:$("Key").value.trim(),Vin:state.vin,platform:unit,
+    display:$("app-display").value,mode:$("backup-mode").value,id:selected?.id,digest:selected?.digest});
+  function say(message,kind=""){
+    status.dataset.kind=kind;
+    status.textContent=message;
+  }
+  function select(item=null){
+    selected=item;
+    verified=false;
+    $("backup-restore").disabled=true;
+    $("backup-detail").hidden=!item;
+    if(!item)return;
+    for(const row of history.children)row.setAttribute("aria-pressed",String(row.dataset.id===item.id));
+    $("backup-buttons").hidden=!!item.legacy;
+    $("backup-names").textContent=item.legacy?"Unverified backup":item.apps.join(", ");
+    $("backup-path").textContent=item.path;
+    say(item.legacy?"This folder has no valid inventory. Preserve it for manual review.":
+        locked?"An operation may still be running. Verify or export only.":"Verify files and compatibility before restoring.");
+  }
+  function render(item){
+    const row=document.createElement(coding?"article":"button"), sub=document.createElement("small");
+    if(coding){
+      row.textContent=date(item)+(item.vinSuffix?" · VIN ending "+item.vinSuffix:"");
+      sub.textContent=item.state+" · "+item.path;
+    }else{
+      row.type="button";
+      row.dataset.id=item.id;
+      row.textContent=item.legacy?item.id:label[item.operation]+" · "+formats[item.mode]+" · "+date(item);
+      const vinLabel=item.vinMatch===true?" · VIN match":item.vinMatch===false?" · VIN mismatch":item.vinBound?" · VIN linked":"";
+      sub.textContent=item.legacy?"No verified inventory":item.version+" · "+item.display+" · "+item.apps.length+
+        (item.apps.length===1?" folder":" folders")+vinLabel;
+      row.onclick=()=>select(item);
+    }
+    row.append(sub); history.append(row);
+  }
+  async function load(local=false,previous=""){
+    coding=local;
+    select(); history.replaceChildren();
+    $("backup-menus").setAttribute("aria-pressed",String(!local));
+    $("backup-coding").setAttribute("aria-pressed",String(local));
+    const connected=state.identified && state.platform===unit;
+    $("backup-actions").hidden=local || !connected;
+    $("backup-note").textContent=local?
+      "Local NBT Evo coding backups. Checks cover file structure and saved checksums. Vehicle writes are unavailable.":
+      !connected?"Close this window and choose Identify unit first. Coding files are available offline.":
+      (unit==="entrynav2"?"Choose the display in Apps first. Restore requires an exact match to a bundled kit.":
+      "Saves installed folders in this group. Restore keeps a copy of the current folders.")+
+      (state.vin?" VIN ending "+state.vin.slice(-4)+".":" Backups are linked to this head unit.");
+    if(!local && !connected){say("");return;}
+    say("Reading backup history…");
+    try{
+      const r=await request(local?"coding-history":"backup-list",local?{}:target());
+      if(!r.Ok)throw Error(r.Result);
+      locked=!!r.Locked;
+      $("backup-create").disabled=locked || !state.ready || (unit==="entrynav2" && !$("app-display").value);
+      for(const item of r.Items)render(item);
+      if(!local && r.Items.length)select(r.Items[0]);
+      if(locked)say("An installation lock is present. Check for an active or interrupted operation before retrying.","bad");
+      else if(previous)say(previous,"ok");
+      else if(!r.Items.length)say("No backups found here.");
+      else if(local)say("");
+    }catch(e){$("backup-create").disabled=true;say([previous,e.message].filter(Boolean).join("\n"),"bad");}
+  }
+  async function act(action){
+    if(busy || coding || (action!=="create" && !selected))return;
+    const body=target(), write=action==="restore";
+    if(write){
+      if(locked || !verified)return;
+      const mirror=selected.mode==="mirror", hud=selected.apps.includes("HudTest");
+      const prompt="Restore "+selected.apps.join(", ")+" on "+body.Head+" from "+date(selected)+"?\n\n"+
+        "Current folders will be backed up first. Confirm the vehicle is parked and keep iDrive powered."+
+        (mirror?" Confirm wireless CarPlay works.":"")+(hud?" Confirm the reference 340i factory HUD.":"");
+      if(!confirm(prompt))return;
+      Object.assign(body,{confirmed:true,parked:true,wirelessCarPlay:mirror,factoryHud:hud});
+    }
+    verified=false; $("backup-restore").disabled=true;
+    say(({create:"Saving installed menus…",restore:"Rechecking files and restoring…",check:"Checking files and compatibility…",export:"Verifying and preparing ZIP…"})[action]);
+    try{
+      const r=await request("backup-"+action,body);
+      if(r instanceof Blob){
+        const link=document.createElement("a");
+        link.href=URL.createObjectURL(r);link.download="iDrive-"+body.id+".zip";link.click();
+        setTimeout(()=>URL.revokeObjectURL(link.href),2000);
+        say("Verified archive ready. Keep the original on the head unit for restore.","ok");
+      }else if(action==="check"){
+        verified=r.Ok===true && r.Verified===true;
+        $("backup-restore").disabled=locked || !verified;
+        say(r.Result+(locked?" Restore is locked.":""),verified?"ok":"bad");
+      }else{
+        $("status").textContent=r.Result;
+        setPill(r.Ok?"ok":"warn",r.Ok?"Done":"Check backup");
+        if(r.Ok)await load(false,r.Result);
+        else say(r.Result,"bad");
+      }
+    }catch(e){say(e.message,"bad");}
+  }
+  $("backup-open").hidden=false;
+  $("backup-open").onclick=()=>{
+    $("backup-unit").textContent=PLATFORM_LABEL[unit];
+    const entry=unit==="entrynav2";
+    for(const o of $("backup-mode").options)o.hidden=o.disabled=(o.value==="entrynav")!==entry;
+    $("backup-mode").value=entry?"entrynav":$("app-mode").value;
+    dialog.showModal();
+    load();
+  };
+  $("backup-close").onclick=()=>dialog.close();
+  dialog.oncancel=e=>{if(busy)e.preventDefault();};
+  dialog.onclose=()=>{select();history.replaceChildren();say("");};
+  $("backup-menus").onclick=()=>load();
+  $("backup-coding").onclick=()=>load(true);
+  $("backup-refresh").onclick=()=>load(coding);
+  for(const id of ["create","check","export","restore"])$("backup-"+id).onclick=()=>act(id);
+}
+if(pythonBackend)initBackups();
+
 function renderBundle(){
   if(!bundleInfo)return;
   const entry=unit==="entrynav2";
@@ -850,7 +1046,7 @@ async function mirrorAction(install){
   output.textContent="Checking the head unit and plugin…";
   try{
     const r=await request(install?"apps-install":"apps-uninstall",{
-      Head:head,Key:$("Key").value.trim(),mode:"mirror",apps:["Airplay"],
+      Head:head,Key:$("Key").value.trim(),Vin:state.vin,mode:"mirror",apps:["Airplay"],
       parked:$("mirror-parked").checked,wirelessCarPlay:$("mirror-carplay").checked
     });
     output.textContent=[r.Result,r.Backup && !r.Result?.includes(r.Backup)?"Backup: "+r.Backup:""].filter(Boolean).join("\n");
@@ -887,12 +1083,12 @@ async function vehicle(action){
     action==="carplay"?"Applying the CarPlay aspect-ratio patch…":"Reading the head unit…";
   try{
     const r=await request(action,body);
-    if(action==="install" || action==="recover") $("lock-recovery").hidden=r.CanRecover!==true;
+    if(action==="install" || action==="recover") $("lock-recovery").hidden=pythonBackend || r.CanRecover!==true;
     if(action==="inspect"){
       clearMenus();
       state.identified=pythonBackend ? r.Connected===true : Boolean(r.Version && (!r.Fingerprint || r.Fingerprint===fingerprint));
       state.ready=state.identified && r.Ready===true;
-      $("lock-recovery").hidden=r.CanRecover!==true;
+      $("lock-recovery").hidden=pythonBackend || r.CanRecover!==true;
       $("idcard").hidden=!state.identified; $("id-fw").textContent=r.Version||"—"; $("id-disp").textContent=r.Display||"—";
       $("id-gauge").textContent=state.ready?"supported ✓":"not a supported build";
       const detectedPlatform=r.Platform||platformOf(r.Version);
@@ -987,7 +1183,7 @@ $("apps-go").onclick=async()=>{
   $("status").textContent=(op==="uninstall"?"Removing ":"Installing ")+apps.join(", ")+"… keep iDrive on and the cable connected.";
   try{
     const r=await request("apps-"+op,{Head:$("Head").value.trim(),Gateway:$("Gateway").value.trim(),Local:local,
-                                     Key:$("Key").value.trim(),apps,mode,factoryHud,display:$("app-display").value});
+                                     Key:$("Key").value.trim(),Vin:state.vin,apps,mode,factoryHud,display:$("app-display").value});
     setPill(r.Ok?"ok":(r.Blocked?"bad":"warn"), r.Ok?"Done":(r.Blocked?"Blocked":"Checked"));
     $("status").textContent=[r.Result,(r.Log||[]).join("\n")].filter(Boolean).join("\n")||"Done.";
   }catch(e){ if(e.message==="__NO_ENDPOINT__")return endpointMissing("Apps"); setPill("bad","Error");$("status").textContent=e.message; }

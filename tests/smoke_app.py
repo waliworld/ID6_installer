@@ -52,6 +52,11 @@ def check(command):
             assert policy.get_content_type() == "text/javascript" and b"self.onmessage" in worker
             assert "connect-src 'none'" in policy["Content-Security-Policy"]
             same_origin = {"Origin": origin, "Content-Type": "application/json"}
+            assert b'id="backup-open"' in page
+            for op in ("backup-list", "backup-check", "backup-create", "backup-export", "backup-restore"):
+                call(op, b"{}", status=403)
+                data, _ = call(op, b"{}", headers=same_origin)
+                assert json.loads(data)["Ok"] is False, op
             call("apps-catalog", b"{}", status=403)
             call("apps-catalog", b"{}", headers={**same_origin, "Origin": "https://example.com"}, status=403)
             call("apps-catalog", b"{}", headers={**same_origin, "Host": "example.com"}, status=403)

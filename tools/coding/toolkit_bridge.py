@@ -21,6 +21,8 @@ See docs/CODING_FSC.md. Credits/license: NOTICES.md (toolkit is MIT).
 """
 from __future__ import annotations
 import os
+import hashlib
+import json
 import re
 import subprocess
 import tempfile
@@ -149,12 +151,64 @@ def coding_identify(body: dict) -> dict:
     return _toolkit_mod("capabilities.coding.tools.identify_btld", body)
 
 
+def _check_ncd(path):
+    """Check the S-record container only. This does not validate a vehicle signature."""
+    if path.is_symlink() or not path.is_file() or not 0 < path.stat().st_size <= 8 * 1024 * 1024:
+        raise ValueError("Missing, empty or oversized coding file.")
+    data = path.read_bytes()
+    count = 0
+    for line in data.decode("ascii").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if not re.fullmatch(r"S[012356789](?:[A-Fa-f0-9]{2})+", line):
+            raise ValueError("Invalid S-record format.")
+        record = bytes.fromhex(line[2:])
+        minimum = {"0": 3, "1": 3, "2": 4, "3": 5, "5": 3, "6": 4, "7": 5, "8": 4, "9": 3}[line[1]]
+        if record[0] < minimum or len(record) != record[0] + 1 or sum(record) % 256 != 255:
+            raise ValueError("Invalid S-record length or checksum.")
+        if line[1] in "123":
+            count += record[0] - minimum
+    if not count:
+        raise ValueError("No coding data records found.")
+    return hashlib.sha256(data).hexdigest()
+
+
+def coding_history(body):
+    items = []
+    root = Path.home() / "iDrive Toolbox" / "Backups"
+    if root.is_symlink():
+        return {"Ok": False, "Result": "Check the local backup directory."}
+    for path in root.glob("coding-*/coding-backup.ncd"):
+        if path.parent.is_symlink() or path.is_symlink() or not path.is_file():
+            continue
+        item = {"path": str(path), "state": "Unreadable"}
+        try:
+            item["created"] = int(path.stat().st_mtime)
+            digest = _check_ncd(path)
+            item["sha256"] = digest
+            record = path.with_suffix(".json")
+            if not record.exists():
+                item["state"] = "Structure checked · Original checksum unavailable"
+            elif not record.is_symlink() and record.stat().st_size < 2048:
+                info = json.loads(record.read_bytes())
+                if isinstance(info, dict):
+                    item["state"] = "Checksum matched" if info.get("sha256") == digest else "Checksum changed"
+                    if re.fullmatch("[A-HJ-NPR-Z0-9]{4}", str(info.get("vinSuffix", ""))):
+                        item["vinSuffix"] = info["vinSuffix"]
+        except (OSError, ValueError):
+            item["state"] = "File or checksum record failed validation"
+        items.append(item)
+    return {"Ok": True, "Items": sorted(items, key=lambda i: i.get("created", 0), reverse=True)}
+
+
 def coding_backup(body: dict) -> dict:
     body = dict(body)
     if not (body.get("Head") or body.get("head")):
         return {"Ok": False, "Result": "Head unit IP required."}
     try:
-        if body.get("out"):
+        default_location = not body.get("out")
+        if not default_location:
             path = Path(body["out"]).expanduser().resolve()
             if path.exists():
                 return {"Ok": False, "Result": "Choose a new backup path. The existing file was preserved."}
@@ -167,10 +221,16 @@ def coding_backup(body: dict) -> dict:
         result = _toolkit_mod("capabilities.coding.tools.read_coding", body)
         if not result["Ok"]:
             return result
-        if not path.is_file() or not path.read_bytes().strip():
-            return {"Ok": False, "Result": "No readable coding backup was produced."}
-        return {**result, "Backup": str(path)}
-    except OSError as exc:
+        digest = _check_ncd(path)
+        if default_location:
+            vin = str(body.get("OwnVin", "")).upper()
+            info = {"sha256": digest}
+            if re.fullmatch("[A-HJ-NPR-Z0-9]{17}", vin):
+                info["vinSuffix"] = vin[-4:]
+            with path.with_suffix(".json").open("x", encoding="utf-8") as index:
+                json.dump(info, index)
+        return {**result, "Backup": str(path), "SHA256": digest}
+    except (OSError, ValueError) as exc:
         return {"Ok": False, "Result": f"Cannot save or verify the coding backup. {exc}"}
 
 

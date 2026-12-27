@@ -16,13 +16,24 @@ const readline=require('node:readline');
   let page=await browser.newPage({viewport:{width:405,height:830}});
   page.setDefaultTimeout(4500);
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  let last=null;
+  let last=null,backupRequest=null;
   await page.route('**/*',route=>{
    const req=route.request(),op=req.url().slice(base.length);
    if(!req.url().startsWith(base))return route.abort();
    if(['','bundle-info','apps-catalog','addons-list','dme-inspector.js'].includes(op))return route.continue();
    if(op==='selfcheck')return route.fulfill({json:{Ok:true}});
    const body=req.postDataJSON();
+   if(op==='coding-history')return route.fulfill({json:{Ok:true,Items:[{created:1760000000,path:'backup.ncd',state:'Checksum matched'}]}});
+   if(op==='backup-list')return route.fulfill({json:{Ok:true,Items:[
+     {id:'apps-saved.0123456789abcdef',digest:'a'.repeat(64),mode:body.platform==='entrynav2'?'entrynav':'standard',
+      created:1760000000,operation:'save',apps:['BoostDeck','ShiftDeck'],display:'1280x480',
+      version:'V20153I',path:'/var/opt/hmi/data/ID5/PluginBackups/apps-saved.0123456789abcdef'},
+     {id:'apps.0102030405060708',legacy:true,path:'Legacy copy'}]}});
+   if(op==='backup-export')return route.fulfill({contentType:'application/zip',body:Buffer.from('mock zip')});
+   if(['backup-check','backup-create','backup-restore'].includes(op)){
+     backupRequest={op,...body};
+     return route.fulfill({json:{Ok:true,Verified:true,Result:'Verified '+op}});
+   }
    if(op==='inspect'){
     const plat=body.Head.endsWith('1')?'nbt_evo':body.Head.endsWith('2')?'entrynav2':'unknown';
     return route.fulfill({json:{Connected:true,Platform:plat,Ready:plat!=='unknown',Version:'V20153I',Display:'1280x480',MirrorReady:plat==='nbt_evo'}});
@@ -34,6 +45,12 @@ const readline=require('node:readline');
   await page.waitForFunction(()=>document.querySelector('#pill').textContent==='Self-check OK');
   assert.equal(await page.locator('#bundle-apps li').count(),20);
   assert.equal(await page.locator("h1").innerText(),"iDrive Toolbox");
+  await page.click('#backup-open');
+  assert(await page.isHidden('#backup-actions'));
+  await page.click('#backup-coding');
+  await page.locator('#backup-history article').waitFor();
+  assert.match(await page.innerText('#backup-history'),/Checksum matched/);
+  await page.click('#backup-close');
   await page.click('#dme-open');
   const requests=[];
   const observe=req=>requests.push([req.method(),req.url()]);
@@ -103,6 +120,25 @@ const readline=require('node:readline');
   assert.equal(await page.locator('.kit').count(),0);
   page.on('dialog',d=>d.accept());
   assert.equal(await page.getAttribute("#tab-nbt_evo","aria-selected"),"true");
+  await page.click('#backup-open');
+  await page.locator('#backup-check').waitFor();
+  assert(await page.isDisabled('#backup-restore'));
+  await page.click('#backup-check');
+  await page.waitForFunction(()=>!document.querySelector('#backup-restore').disabled);
+  assert(await page.locator('#backups').evaluate(el=>el.scrollWidth<=el.clientWidth));
+  await page.click('#backup-restore');
+  await page.waitForFunction(()=>!busy && document.querySelector('#backup-status').textContent.includes('backup-restore'));
+  assert(backupRequest.confirmed && backupRequest.parked);
+  assert.equal(backupRequest.id,'apps-saved.0123456789abcdef');
+  assert.equal(backupRequest.Head,'192.0.2.1');
+  const [zip]=await Promise.all([page.waitForEvent('download'),page.click('#backup-export')]);
+  assert.match(zip.suggestedFilename(),/\.zip$/);
+  await page.locator('#backup-history button').last().click();
+  assert(await page.isHidden('#backup-buttons'));
+  await page.click('#backup-create');
+  await page.waitForFunction(()=>!busy && document.querySelector('#backup-status').textContent.includes('backup-create'));
+  assert.equal(backupRequest.mode,'standard');
+  await page.click('#backup-close');
   await page.check("#mirror-parked");
   assert(await page.isDisabled("#mirror-install"));
   await page.check("#mirror-carplay");
@@ -125,6 +161,12 @@ const readline=require('node:readline');
   assert.equal(last.mode,'fullscreen');assert.deepEqual(last.apps,['MgFlasher']);
   await page.selectOption('#app-op','uninstall');await page.check('[value="ShiftDeck"]');
   await inspect(2);
+  await page.click('#backup-open');
+  await page.locator('#backup-check').waitFor();
+  assert.equal(await page.inputValue('#backup-mode'),'entrynav');
+  assert(await page.isDisabled('#backup-create'));
+  assert(await page.isDisabled('#backup-restore'));
+  await page.click('#backup-close');
   assert.equal(await page.inputValue('#app-op'),'install');
   assert.equal(await page.inputValue('#app-mode'),'entrynav');
   assert.equal(await page.locator('.addon').count(),1);
@@ -137,6 +179,6 @@ const readline=require('node:readline');
   assert(await page.isDisabled('#mirror-install'));
   await inspect(3);assert(await page.evaluate(()=>document.getElementById('sec-coding').inert));
   assert.deepEqual(errors,[]);
-  console.log('Chromium passed: offline DME inspection, tabs, mirroring, offline inventory, three formats, bundled kits, tuning choices, target changes, unknown unit.');
+  console.log('Chromium passed: backup history, verification, export, restore, offline DME inspection, tabs, mirroring, offline inventory, three formats, bundled kits, tuning choices, target changes, unknown unit.');
  }finally{await browser?.close();child.kill();}
 })().catch(e=>{console.error(e);process.exitCode=1})

@@ -345,6 +345,7 @@ OPS = {
     "fsc-keygen": lambda b: _tk("fsc_keygen", b),
     "fsc-mint": lambda b: _tk("fsc_mint", b),
     "coding-identify": lambda b: _tk("coding_identify", b),
+    "coding-history": lambda b: _tk("coding_history", b),
     "coding-backup": lambda b: _tk("coding_backup", b),
     "coding-set": lambda b: _tk("coding_set", b),
     "gate-check": gate_check,
@@ -352,6 +353,8 @@ OPS = {
     "recover-clear": recover_clear,
     "platform-detect": hu_platform.detect,
     "psdzdata-locate": hu_platform.psdzdata_locate,
+    **{"backup-" + action: (lambda b, op=action: _apps("backups", b, op))
+       for action in ("list", "create", "check", "restore", "export")},
     "apps-catalog": lambda b: _apps("catalog", b),
     "apps-compat": lambda b: _apps("compat", b),
     "apps-install": lambda b: _apps("install", b),
@@ -359,10 +362,10 @@ OPS = {
 }
 
 
-def _apps(fn: str, body: dict) -> dict:
+def _apps(fn: str, body: dict, *args) -> dict:
     if app_installer is None:
         return {"Ok": False, "Result": "App installer unavailable (tools/apps missing)."}
-    return getattr(app_installer, fn)(body)
+    return getattr(app_installer, fn)(body, *args)
 
 
 def main() -> int:
@@ -376,7 +379,11 @@ def main() -> int:
         print(json.dumps({"Result": "invalid JSON body"}))
         return 2
     try:
-        print(json.dumps(OPS[sys.argv[1]](body)))
+        result = OPS[sys.argv[1]](body)
+        if sys.argv[1] == "backup-export" and result.get("Ok"):
+            import base64
+            result["Archive"] = base64.b64encode(result["Archive"]).decode("ascii")
+        print(json.dumps(result))
     except Exception as e:  # never crash the caller; report as a result
         print(json.dumps({"Ok": False, "Result": f"backend error: {e}"}))
         return 1

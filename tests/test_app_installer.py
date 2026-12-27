@@ -43,7 +43,7 @@ class AppInstallerTest(unittest.TestCase):
             with apps.bundle.archive("dashboard.zip") as z:
                 (live / f"{name}.manifest").write_bytes(z.read(f"{name}/{name}.manifest"))
 
-    def ssh(self, _head, _key, command):
+    def ssh(self, _head, _key, command, timeout=40):
         self.commands.append(command)
         if command == apps.LM_SCREEN:
             return 0, "resolution: x = 1280, y = 480", ""
@@ -51,7 +51,7 @@ class AppInstallerTest(unittest.TestCase):
             if command.startswith(f"sha256sum {name} "):
                 return 0, f"{digest}  {name}", ""
         proc = subprocess.run(command, shell=True, text=True, capture_output=True,
-                              env=self.env, timeout=5)
+                              env=self.env, timeout=timeout)
         return proc.returncode, proc.stdout.strip(), proc.stderr.strip()
 
     def put(self, _head, _key, local, name):

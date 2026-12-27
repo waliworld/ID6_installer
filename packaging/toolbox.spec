@@ -22,7 +22,7 @@ datas = [(str(path), os.path.relpath(path.parent, ROOT)) for path in
 # they're in datas too, so either path works). The nbt-evo-toolkit is run as a
 # subprocess (--run-tool) against its files in datas, so it needs no import here.
 hidden = ["toolbox", "enet", "hu_platform", "carplay_fsc", "ssh_gate", "addon_kit",
-          "toolkit_bridge", "app_installer", "bundle", "menus", "entrynav"]
+          "toolkit_bridge", "app_installer", "bundle", "menus", "entrynav", "snapshots"]
 
 a = Analysis(
     [os.path.join(ROOT, "app.py")],

@@ -149,7 +149,7 @@ class BundleTests(unittest.TestCase):
 
     def test_backups_survive_repeated_operations(self):
         def fake_read(_, body):
-            Path(body["out"]).write_bytes(b"mock backup")
+            Path(body["out"]).write_bytes(b"S20530000001C9\n")
             return {"Ok": True, "Result": "mock"}
 
         with tempfile.TemporaryDirectory() as folder, patch.object(Path, "home", return_value=Path(folder)), \
@@ -158,4 +158,4 @@ class BundleTests(unittest.TestCase):
             self.assertEqual(len(set(paths)), 2)
             for path in paths:
                 self.assertEqual(path.parent.parent, Path(folder) / "iDrive Toolbox" / "Backups")
-                self.assertEqual(path.read_bytes(), b"mock backup")
+                self.assertEqual(path.read_bytes(), b"S20530000001C9\n")

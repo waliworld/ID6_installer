@@ -164,7 +164,11 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if op == "quit":
                 self.server.closing.set()
-            result = json.dumps(fn(body)).encode()
+            response = fn(body)
+            if op == "backup-export" and response.get("Ok"):
+                self._send(200, response["Archive"], "application/zip")
+                return
+            result = json.dumps(response).encode()
         except Exception as e:  # operation errors are reported to the wizard
             self._reply(200, f"Backend error: {e}")
         else:

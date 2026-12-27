@@ -8,6 +8,7 @@ The production entry point is `app.py`. It serves `source/index.html` on a rando
 | `tools/bundle.py` | Check local resources against `packages/bundle.json` and expose the Toolbox version |
 | `tools/apps/menus.py` | Define the selectable menus, formats, display rules and dependencies |
 | `tools/apps/app_installer.py` | Identify the unit, validate the NBT Evo selection, stage, back up and publish folders |
+| `tools/apps/snapshots.py` | Record per-unit inventories, verify saved files and export menu archives |
 | `tools/apps/entrynav.py` | Match ARM Linux framework pairs and validate the appropriate beta archives |
 | `tools/addons/addon_kit.py` | Prepare included kits, check prerequisites and record results |
 | `scripts/bundle-sources.json` | Pin the standard menu revision and release assets with SHA-256 hashes |
@@ -23,7 +24,7 @@ python build.py portable
 python build.py exe
 ```
 
-Run `node --test tests/dme-inspector.test.cjs` with Node 22 or newer for the synthetic DME file tests. With Playwright and Chromium installed, run `node tests/wizard.cjs` to exercise both tabs, local file handling, report exports and the iPhone controls using simulated vehicle replies. Set `CHROMIUM` to use a specific browser executable.
+Run `node --test tests/dme-inspector.test.cjs` with Node 22 or newer for the synthetic DME file tests. With Playwright and Chromium installed, run `node tests/wizard.cjs` to exercise both tabs, backup history, verification, restore, ZIP export, local file handling, report exports and the iPhone controls using simulated vehicle replies. Set `CHROMIUM` to use a specific browser executable.
 
 The last build step requires PyInstaller installed on the target OS. The [workflow](../.github/workflows/release.yml) builds Windows and macOS artifacts for the main branch, manual runs and version tags. Only a version tag publishes a GitHub release. Exercise the built executable with `python tests/smoke_app.py PATH_TO_EXECUTABLE`. The smoke test uses localhost and checks the package inventory, Android companion exports, session protections and shutdown.
 

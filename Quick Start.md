@@ -6,7 +6,7 @@
 2. Select **NBT Evo** or **EntryNav2** at the top. Switching tabs manually clears the current target and confirmations. Expand **Included apps** to see the exact versions before connecting. The three iDrive Plus companion links save a local ZIP for your Android phone. Installation on the phone is separate.
 3. Park, keep iDrive awake and connect wired ENET. Confirm the correct head unit and gateway. Use an existing authorized OpenSSH connection. Never attempt firmware changes to resolve an app compatibility error.
 4. Choose **Identify unit**. Confirm the platform and panel. The Toolbox selects the appropriate menus. EntryNav2 requires an explicit panel size.
-5. Pick standard or full-screen menus for NBT Evo. Choose at most one tuning suite, and only if it matches the vehicle. For community options, install the Android Auto base before its dependents. The phone companion and vehicle choice should match.
+5. Open **Backup & Restore** to save installed menus before a change. See the [restore guide](docs/BACKUPS.md) for restoring or exporting a verified backup. Pick standard or full-screen menus for NBT Evo. Choose at most one tuning suite, and only if it matches the vehicle. For community options, install the Android Auto base before its dependents. The phone companion and vehicle choice should match.
 6. Review the target address and selected apps before confirming. Keep the cable connected until the operation finishes. Save the backup location. If anything fails, stop and inspect the report before restarting or retrying.
 7. After a successful install, restart iDrive while parked and check the menus. A successful copy cannot verify live vehicle functions.
 

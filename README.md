@@ -1,10 +1,14 @@
 # iDrive Toolbox
 
-**[Download the v0.6.1 portable Toolbox](https://github.com/waliworld/ID6_installer/raw/refs/heads/main/dist/iDrive-Toolbox-v0.6.1-portable.zip)** · [Quick start](Quick%20Start.md) · [Standalone builds](https://github.com/waliworld/ID6_installer/actions/workflows/release.yml)
+**[Download the v0.7.0 portable Toolbox](https://github.com/waliworld/ID6_installer/raw/refs/heads/main/dist/iDrive-Toolbox-v0.7.0-portable.zip)** · [Quick start](Quick%20Start.md) · [Standalone builds](https://github.com/waliworld/ID6_installer/actions/workflows/release.yml)
 
 One desktop app includes the native menus, community kits, Android companions, compatibility checks and recovery tools. Choose **NBT Evo** or **EntryNav2** at the top to browse the included apps offline. Identification checks the connected unit independently and switches to the matching tab. The installer reads local packages and never fetches code during a vehicle session.
 
 For **noncommercial use only**. Keep the included licenses and [required notices](NOTICES.md). Use only on a parked vehicle you own or are authorized to work on. These are preview builds. Offline tests cannot establish compatibility with your car.
+
+## Backup & Restore
+
+Choose **Identify unit**, then **Backup & Restore** in the header. Save installed menus, review backup history, verify a selection and restore supported sets. Export a ZIP to keep an offline copy. For EntryNav2, confirm the display in **Apps** first. **Coding files** provides read-only local history. See the [restore guide](docs/BACKUPS.md) for compatibility, limits and interrupted operations.
 
 ## Offline DME file inspection
 

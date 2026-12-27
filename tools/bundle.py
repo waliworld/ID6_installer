@@ -6,7 +6,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1] / "packages"
-VERSION = "v0.6.1"
+VERSION = "v0.7.0"
 
 
 def manifest(root=ROOT):
