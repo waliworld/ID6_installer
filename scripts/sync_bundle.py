@@ -203,6 +203,12 @@ def stage(repo, cache, out):
         project, tag = r["repo"], r["tag"]
         url = f"https://github.com/{project}/releases/download/{tag}"
         files = {n: asset(cache, n, f"{url}/{n}", h) for n, h in r["files"].items()}
+        if key == "mynbt":
+            import sync_mynbt
+            source = asset(cache, f"mynbt-{tag}-source.zip",
+                           f"https://codeload.github.com/{project}/zip/refs/tags/{tag}", r["source_sha256"])
+            sync_mynbt.stage(next(iter(files.values())), source, r, out, archive)
+            continue
         if key == "airplay":
             stage_mirror(files, out, r, cache)
             continue

@@ -1,6 +1,8 @@
 # Toolbox quick start
 
-**For an existing DME file**, open the Toolbox as described in step 1 and select **DME files** on either tab. Choose or drop one `.bin`, `.ori` or `.irom` file up to 32 MiB. Review the text matches and optionally save a JSON report. **Clear** or close the inspector to discard the results. Skip the vehicle steps below for this offline check.
+**For an existing DME file**, open the Toolbox as described in step 1 and select **DME files** on any tab. Choose or drop one `.bin`, `.ori` or `.irom` file up to 32 MiB. Review the text matches and optionally save a JSON report. **Clear** or close the inspector to discard the results. Skip the vehicle steps below for this offline check.
+
+**For original NBT (iDrive 4)**, follow step 1 and open the **NBT** tab. Use the [myNBT instructions](docs/MYNBT.md) for the 10 pages and 33 layouts. Steps 2–7 below cover NBT Evo and EntryNav2.
 
 1. Extract your download. Open the standalone executable or the portable launcher for your operating system. The portable version needs Python 3.11 or newer. The Toolbox opens in a local browser tab.
 2. Select **NBT Evo** or **EntryNav2** at the top. Switching tabs manually clears the current target and confirmations. Expand **Included apps** to see the exact versions before connecting. The three iDrive Plus companion links save a local ZIP for your Android phone. Installation on the phone is separate.

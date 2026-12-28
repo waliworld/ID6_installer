@@ -20,7 +20,7 @@ const readline=require('node:readline');
   await page.route('**/*',route=>{
    const req=route.request(),op=req.url().slice(base.length);
    if(!req.url().startsWith(base))return route.abort();
-   if(['','bundle-info','apps-catalog','addons-list','dme-inspector.js'].includes(op))return route.continue();
+   if(op.startsWith('mynbt/') || ['','bundle-info','apps-catalog','addons-list','dme-inspector.js'].includes(op))return route.continue();
    if(op==='selfcheck')return route.fulfill({json:{Ok:true}});
    const body=req.postDataJSON();
    if(op==='coding-history')return route.fulfill({json:{Ok:true,Items:[{created:1760000000,path:'backup.ncd',state:'Checksum matched'}]}});
@@ -34,8 +34,13 @@ const readline=require('node:readline');
      backupRequest={op,...body};
      return route.fulfill({json:{Ok:true,Verified:true,Result:'Verified '+op}});
    }
+   if(op==='mynbt-check')return route.fulfill({json:{Ok:true,Check:'test-only',Operation:'install',Result:'Ready'}});
+   if(op==='mynbt-change'){
+    last=body;
+    return route.fulfill({json:{Ok:true,Result:'Mock page installed'}});
+   }
    if(op==='inspect'){
-    const plat=body.Head.endsWith('1')?'nbt_evo':body.Head.endsWith('2')?'entrynav2':'unknown';
+    const plat=body.Head.endsWith('1')?'nbt_evo':body.Head.endsWith('2')?'entrynav2':body.Head.endsWith('4')?'nbt_id4':'unknown';
     return route.fulfill({json:{Connected:true,Platform:plat,Ready:plat!=='unknown',Version:'V20153I',Display:'1280x480',MirrorReady:plat==='nbt_evo'}});
    }
    if(['apps-install','apps-uninstall','addon-install'].includes(op)){last=body;return route.fulfill({json:{Ok:true,Result:"mocked"}});}
@@ -177,8 +182,45 @@ const readline=require('node:readline');
   assert.equal(await page.inputValue('#Head'),'');
   assert.equal(await page.locator('#app-list input').count(),0);
   assert(await page.isDisabled('#mirror-install'));
+  await page.click('#tab-nbt_id4');
+  assert.equal(await page.locator('#bundle-apps li').count(),10);
+  for(const id of ['sec2','sec4','sec5','sec6','sec-coding','sec-addons','sec-recover','backup-open','mirror-card']){
+    assert(await page.isHidden('#'+id),id);
+  }
+  assert(await page.isDisabled('#id4-check'));
+  await page.selectOption('#id4-app','g-force');
+  assert.equal(await page.locator('#id4-style option').count(),3);
+  assert(await page.isHidden('#id4-units'));
+  await page.selectOption('#id4-style','classic');
+  await page.waitForFunction(()=>document.querySelector('#id4-preview').naturalWidth>0);
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
+  const [layout]=await Promise.all([page.waitForEvent('download'),page.click('#id4-export')]);
+  assert.equal(layout.suggestedFilename(),'myNBT-g-force-classic.zip');
+  await page.selectOption('#id4-app','boost-sport');
+  await inspect(4);
+  await page.click('#id4-check');
+  await page.check('#id4-parked');
+  await page.selectOption('#id4-style','bars');
+  assert(await page.isHidden('#id4-change'));
+  await page.click('#id4-check');
+  assert(await page.isDisabled('#id4-change'));
+  await page.check('#id4-parked');
+  await page.click('#id4-change');
+  await page.waitForFunction(()=>!busy);
+  assert.equal(last.platform,'nbt_id4');
+  assert.equal(last.app,'boost-sport');
+  assert.equal(last.style,'bars');
+  assert(last.parked && last.confirmed && last.remoteHmi && last.Check==='test-only');
+  await inspect(1);
+  assert(await page.isHidden('#id4-card'));
+  assert(await page.isVisible('#backup-open'));
+  assert.equal(await page.getAttribute('#tab-nbt_evo','aria-selected'),'true');
+  await inspect(4);
+  assert.equal(await page.getAttribute('#tab-nbt_id4','aria-selected'),'true');
+  assert(await page.isHidden('#id4-confirm'));
+  await page.click('#tab-nbt_evo');
   await inspect(3);assert(await page.evaluate(()=>document.getElementById('sec-coding').inert));
   assert.deepEqual(errors,[]);
-  console.log('Chromium passed: backup history, verification, export, restore, offline DME inspection, tabs, mirroring, offline inventory, three formats, bundled kits, tuning choices, target changes, unknown unit.');
+  console.log('Chromium passed: iDrive 4, backup history, verification, export, restore, offline DME inspection, tabs, mirroring, offline inventory, three formats, bundled kits, tuning choices, target changes, unknown unit.');
  }finally{await browser?.close();child.kill();}
 })().catch(e=>{console.error(e);process.exitCode=1})

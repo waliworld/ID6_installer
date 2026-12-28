@@ -1,5 +1,11 @@
 # Change notes
 
+## iDrive Toolbox v0.8.0
+
+- Adds an original NBT iDrive 4 tab with ten myNBT v1.3.3 pages, 33 offline previews, per-layout export, sources and license notices.
+- Adds checks for original NBT, x86 page libraries, framework functions, matching files and connector conflicts. Supports first installation and removal of Toolbox copies of Performance, Acceleration Timer and Trip and Fuel.
+- Keeps the seven other pages available for inspection and export. Excludes the separate Android Auto and CarPlay project and the Windows Manager. No physical iDrive 4 testing has been performed.
+
 ## iDrive Toolbox v0.7.1
 
 - Checks required NBT Evo release files against the bundled package, including damage that predates a backup. Older or modified program files can still be exported for review.

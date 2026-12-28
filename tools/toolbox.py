@@ -37,6 +37,7 @@ sys.path.insert(0, str(HERE / "addons"))
 sys.path.insert(0, str(HERE / "coding"))
 sys.path.insert(0, str(HERE / "apps"))
 import carplay_fsc
+import mynbt
 try:
     import addon_kit
 except ImportError:
@@ -322,6 +323,7 @@ def bundle_info(body):
             if not catalog["Ok"]:
                 return catalog
         return {**result, "Addons": extras["Addons"], "EntryApps": entry["Apps"],
+                "ID4Apps": mynbt.catalog(), "ID4Version": bundle.manifest()["releases"]["mynbt"],
                 "Mirror": mirror["Apps"][0], "MirrorVersion": bundle.manifest()["releases"]["airplay"]}
     except (ValueError, KeyError, OSError) as error:
         return {"Ok": False, "Result": f"Bundle check failed. {error}"}
@@ -329,6 +331,8 @@ def bundle_info(body):
 
 OPS = {
     "bundle-info": bundle_info,
+    "mynbt-check": mynbt.action,
+    "mynbt-change": lambda body: mynbt.action(body, change=True),
     "selfcheck": selfcheck,
     "discover": discover,
     "inspect": inspect,

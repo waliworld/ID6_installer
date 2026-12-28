@@ -1,18 +1,26 @@
 # iDrive Toolbox
 
-**[Download the v0.7.1 portable Toolbox](https://github.com/waliworld/ID6_installer/raw/refs/heads/main/dist/iDrive-Toolbox-v0.7.1-portable.zip)** · [Quick start](Quick%20Start.md) · [Standalone builds](https://github.com/waliworld/ID6_installer/actions/workflows/release.yml)
+**[Download the v0.8.0 portable Toolbox](https://github.com/waliworld/ID6_installer/raw/refs/heads/main/dist/iDrive-Toolbox-v0.8.0-portable.zip)** · [Quick start](Quick%20Start.md) · [Standalone builds](https://github.com/waliworld/ID6_installer/actions/workflows/release.yml)
 
-One desktop app includes the native menus, community kits, Android companions, compatibility checks and recovery tools. Choose **NBT Evo** or **EntryNav2** at the top to browse the included apps offline. Identification checks the connected unit independently and switches to the matching tab. The installer reads local packages and never fetches code during a vehicle session.
+One desktop app includes the native menus, community kits, Android companions, compatibility checks and recovery tools. Choose **NBT Evo**, **EntryNav2** or **NBT (iDrive 4)** at the top to browse the included apps offline. Identification checks the connected unit independently and switches to the matching tab. The installer reads local packages and never fetches code during a vehicle session.
 
 For **noncommercial use only**. Keep the included licenses and [required notices](NOTICES.md). Use only on a parked vehicle you own or are authorized to work on. These are preview builds. Offline tests cannot establish compatibility with your car.
 
+## Original NBT · iDrive 4
+
+Based on myNBT-iD4-Apps by Kamil Bugla (Kammelleon), https://github.com/Kammelleon
+
+The [myNBT integration](docs/MYNBT.md) includes ten native pages and 33 layouts from v1.3.3. Browse previews, save release archives and check the selected page against the original NBT frameworks. Performance, Acceleration Timer and Trip and Fuel support first installation and removal of matching Toolbox copies. Seven additional pages are available for inspection and export. This release excludes the separate original-NBT phone projection package and the Windows Manager.
+
+Use existing authorized OpenSSH access and confirm REMOTE_HMI is enabled. The iDrive 4 tab is exclusive to original NBT on QNX 6.5 x86. This integration has only been tested in simulation.
+
 ## Backup & Restore
 
-Choose **Identify unit**, then **Backup & Restore** in the header. Save installed menus, review backup history, verify a selection and restore supported sets. Export a ZIP to keep an offline copy. For EntryNav2, confirm the display in **Apps** first. **Coding files** provides read-only local history. See the [restore guide](docs/BACKUPS.md) for compatibility, limits and interrupted operations.
+For NBT Evo and EntryNav2, choose **Identify unit**, then **Backup & Restore** in the header. Save installed menus, review backup history, verify a selection and restore supported sets. Export a ZIP to keep an offline copy. For EntryNav2, confirm the display in **Apps** first. **Coding files** provides read-only local history. See the [restore guide](docs/BACKUPS.md) for compatibility, limits and interrupted operations.
 
 ## Offline DME file inspection
 
-Choose **DME files** in the header on either tab. Open an existing `.bin`, `.ori` or `.irom` file up to 32 MiB. The inspector looks for readable program and calibration IDs, engine and chassis codes, generation and controller names. It marks missing fields **Unknown**. Text matches alone cannot establish compatibility or authenticity.
+Choose **DME files** in the header on any tab. Open an existing `.bin`, `.ori` or `.irom` file up to 32 MiB. The inspector looks for readable program and calibration IDs, engine and chassis codes, generation and controller names. It marks missing fields **Unknown**. Text matches alone cannot establish compatibility or authenticity.
 
 The file stays in your browser. **Save JSON report** exports the detected labels, file size and SHA-256 fingerprint. The inspector has no vehicle connection and cannot modify files, unlock a DME or flash firmware.
 

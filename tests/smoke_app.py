@@ -53,7 +53,7 @@ def check(command):
             assert "connect-src 'none'" in policy["Content-Security-Policy"]
             same_origin = {"Origin": origin, "Content-Type": "application/json"}
             assert b'id="backup-open"' in page
-            for op in ("backup-list", "backup-check", "backup-create", "backup-export", "backup-restore"):
+            for op in ("mynbt-check", "mynbt-change", "backup-list", "backup-check", "backup-create", "backup-export", "backup-restore"):
                 call(op, b"{}", status=403)
                 data, _ = call(op, b"{}", headers=same_origin)
                 assert json.loads(data)["Ok"] is False, op
@@ -85,6 +85,15 @@ def check(command):
             assert len(info["Addons"]) == 4 and all(a["version"] and not a["needs_kit"]
                                                   for a in info["Addons"]), info
             assert info["Version"].encode() in page
+            assert len(info["ID4Apps"]) == 10 and info["ID4Version"] == "v1.3.3"
+            data, headers = call("mynbt/boost-sport/basic.png")
+            assert headers.get_content_type() == "image/png" and data.startswith(b"\x89PNG")
+            data, _ = call("mynbt/boost-sport/classic.zip")
+            with zipfile.ZipFile(io.BytesIO(data)) as layout:
+                assert layout.testzip() is None
+                assert "payload/libBoostSport.so" in layout.namelist() and "source.zip" in layout.namelist()
+            call("mynbt/g-force/bars.zip", status=404)
+            call("mynbt/invalid.exe", status=404)
             for brand in ("BMW", "MINI", "Supra"):
                 data, _ = call(f"phone/{brand}Plus.zip")
                 with zipfile.ZipFile(io.BytesIO(data)) as phone:

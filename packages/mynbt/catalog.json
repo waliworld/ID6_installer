@@ -1,0 +1,214 @@
+[
+  {
+    "id": "boost-sport",
+    "plugin": "BoostSport",
+    "name": "Performance",
+    "note": "Live engine speed, road speed, torque, coolant and oil temperatures.",
+    "styles": [
+      {
+        "id": "basic",
+        "name": "Basic"
+      },
+      {
+        "id": "gauges",
+        "name": "M Gauges"
+      },
+      {
+        "id": "bars",
+        "name": "M Bars"
+      },
+      {
+        "id": "classic",
+        "name": "Classic"
+      }
+    ]
+  },
+  {
+    "id": "acceleration-timer",
+    "plugin": "AccelerationTimer",
+    "name": "Acceleration Timer",
+    "note": "0\u2013100, 100\u2013200 and 80\u2013120 km/h or 0\u201360, 60\u2013130 mph and \u00bc mile times with last and best results.",
+    "styles": [
+      {
+        "id": "basic",
+        "name": "Basic"
+      },
+      {
+        "id": "gauges",
+        "name": "M Gauges"
+      },
+      {
+        "id": "bars",
+        "name": "M Bars"
+      },
+      {
+        "id": "classic",
+        "name": "Classic"
+      }
+    ]
+  },
+  {
+    "id": "trip-and-fuel",
+    "plugin": "TripAndFuel",
+    "name": "Trip and Fuel",
+    "note": "Live fuel consumption, range, trip averages and distance, temperatures and battery charge.",
+    "styles": [
+      {
+        "id": "basic",
+        "name": "Basic"
+      },
+      {
+        "id": "gauges",
+        "name": "M Gauges"
+      },
+      {
+        "id": "bars",
+        "name": "M Bars"
+      },
+      {
+        "id": "classic",
+        "name": "Classic"
+      }
+    ]
+  },
+  {
+    "id": "g-force",
+    "plugin": "GForce",
+    "name": "G-Force",
+    "note": "Lateral and longitudinal g, directional peaks, throttle, steering and brake contact.",
+    "styles": [
+      {
+        "id": "basic",
+        "name": "Basic"
+      },
+      {
+        "id": "gauges",
+        "name": "M Gauges"
+      },
+      {
+        "id": "classic",
+        "name": "Classic"
+      }
+    ]
+  },
+  {
+    "id": "engine-temperatures",
+    "plugin": "Temperatures",
+    "name": "Temperatures",
+    "note": "Coolant, engine oil, gearbox oil and charge air temperatures in \u00b0C or \u00b0F.",
+    "styles": [
+      {
+        "id": "basic",
+        "name": "Basic"
+      },
+      {
+        "id": "gauges",
+        "name": "M Gauges"
+      },
+      {
+        "id": "bars",
+        "name": "M Bars"
+      },
+      {
+        "id": "classic",
+        "name": "Classic"
+      }
+    ]
+  },
+  {
+    "id": "particulate-filter",
+    "plugin": "ParticulateFilter",
+    "name": "Particulate Filter",
+    "note": "Diesel engines: when the filter regenerates and for how long, its soot, exhaust temperature and pressure drop, and the distance between regenerations.",
+    "styles": [
+      {
+        "id": "basic",
+        "name": "Basic"
+      },
+      {
+        "id": "gauges",
+        "name": "M Gauges"
+      },
+      {
+        "id": "bars",
+        "name": "M Bars"
+      },
+      {
+        "id": "classic",
+        "name": "Classic"
+      }
+    ]
+  },
+  {
+    "id": "tuning-health",
+    "plugin": "TuningHealth",
+    "name": "Tuning Health",
+    "note": "Boost, rail pressure and lambda against targets, plus charge air, oil and coolant temperatures.",
+    "styles": [
+      {
+        "id": "basic",
+        "name": "Basic"
+      },
+      {
+        "id": "gauges",
+        "name": "M Gauges"
+      },
+      {
+        "id": "bars",
+        "name": "M Bars"
+      },
+      {
+        "id": "classic",
+        "name": "Classic"
+      }
+    ]
+  },
+  {
+    "id": "boost-and-torque",
+    "plugin": "BoostAndTorque",
+    "name": "Boost and torque",
+    "note": "Live boost pressure and engine torque gauges.",
+    "styles": [
+      {
+        "id": "basic",
+        "name": "Basic"
+      },
+      {
+        "id": "gauges",
+        "name": "M Gauges"
+      },
+      {
+        "id": "bars",
+        "name": "M Bars"
+      },
+      {
+        "id": "classic",
+        "name": "Classic"
+      }
+    ]
+  },
+  {
+    "id": "fault-codes",
+    "plugin": "FaultCodes",
+    "name": "Fault memory",
+    "note": "Read and clear the fault memory of the engine and the head unit.",
+    "styles": [
+      {
+        "id": "default",
+        "name": "Original"
+      }
+    ]
+  },
+  {
+    "id": "xdrive",
+    "plugin": "XDrive",
+    "name": "xDrive",
+    "note": "Switches xDrive on and off.",
+    "styles": [
+      {
+        "id": "default",
+        "name": "Original"
+      }
+    ]
+  }
+]

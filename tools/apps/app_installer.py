@@ -26,6 +26,7 @@ import bundle
 import menus
 import snapshots
 import entrynav
+import mynbt
 import addon_kit as ak  # shared ssh/put/platform helpers - one implementation
 
 PROFILES = menus.profiles()
@@ -76,6 +77,9 @@ def compat(body: dict) -> dict:
         return {"Ok": False, "Result": f"Could not authenticate to root@{head} with OpenSSH. "
                                         "Check the address and your SSH key or agent."}
     plat, fw = ak._hu_platform(head, key)
+    if plat == "unknown" and mynbt.original(head, key, fw):
+        return {"Ok": True, "Connected": True, "Platform": "nbt_id4", "Firmware": fw,
+                "Result": "Original NBT detected. Choose a myNBT page and check its framework requirements."}
     if plat in ("unknown", "entrynav2"):
         release = entrynav.identify(head, key, _remote_hash)
         if plat == "entrynav2" or release:

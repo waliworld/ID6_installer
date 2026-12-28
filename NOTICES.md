@@ -19,6 +19,12 @@ The desktop adapts the USB input lookup for the tile and iDrive Plus scripts whe
 | NBT-Evo SSH Unlocker | Xayanix | see repo | github.com/Xayanix/nbt-evo-ssh-unlocker |
 | BMW HU Info (identify concept) | Viaszx | see repo | github.com/Viaszx/BMW_HU_Info |
 
+## myNBT for original NBT
+
+Based on myNBT-iD4-Apps by Kamil Bugla (Kammelleon), https://github.com/Kammelleon
+
+The separate native pages, previews and readers come from [myNBT-iD4-Apps v1.3.3](https://github.com/Kammelleon/myNBT-iD4-Apps/tree/v1.3.3). Their binaries are unchanged. The Toolbox adds its own catalog, compatibility checks and installation workflow. See [the upstream notices](packages/mynbt/NOTICE.md) for required credits and GPL section 7 permissions, [component terms](packages/mynbt/LICENSE.md), [GPLv3](packages/mynbt/LICENSE-GPL-3.0.txt), [PolyForm Noncommercial](packages/mynbt/LICENSE-PolyForm-Noncommercial-1.0.0.md) and the [corresponding source archive](packages/mynbt/source.zip) with the font license. Keep these files together. The bundled readers include noncommercial components. The page libraries retain their individual licenses.
+
 ## iPhone Screen Mirroring
 
 The Toolbox integrates the native Airplay plugin from [CalgonDD / Custom-ID6-Apps v2.0.2](https://github.com/CalgonDD/Custom-ID6-Apps/tree/v2.0.2) under its [MIT terms at that release](packages/licenses/airplay/LICENSE.txt). The app and receiver files are unmodified. Subsequent releases have separate restrictions.

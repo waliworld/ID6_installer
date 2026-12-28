@@ -28,14 +28,16 @@ def _load() -> dict:
         return {}
 
 
-def _ssh(head, key, remote, timeout=40):
+def _ssh(head, key, remote, timeout=40, *, binary=False):
     cmd = ["ssh", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=accept-new",
            "-o", "ConnectTimeout=12"]
     if key:
         cmd += ["-i", key]
     cmd += [f"root@{head}", remote]
     try:
-        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        p = subprocess.run(cmd, capture_output=True, text=not binary, timeout=timeout)
+        if binary:
+            return p.returncode, p.stdout, p.stderr.decode(errors="replace").strip()
         return p.returncode, p.stdout.strip(), p.stderr.strip()
     except subprocess.TimeoutExpired:
         return 124, "", "timeout"

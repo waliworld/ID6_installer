@@ -39,6 +39,7 @@ sys.path.insert(0, str(TOOLS))
 for sub in ("addons", "coding", "apps"):
     sys.path.insert(0, str(TOOLS / sub))
 import bundle
+import mynbt
 import toolbox  # noqa: E402  (the shared OPS live here)
 
 MAX_REQUEST_BYTES = 64 * 1024
@@ -75,7 +76,7 @@ class Handler(BaseHTTPRequestHandler):
         else:
             self.send_header(
                 "Content-Security-Policy",
-                "default-src 'none'; script-src 'unsafe-inline'; worker-src 'self'; "
+                "default-src 'none'; script-src 'unsafe-inline'; worker-src 'self'; img-src 'self'; "
                 "style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; "
                 "frame-ancestors 'none'; form-action 'none'",
             )
@@ -99,6 +100,13 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, INSPECTOR.read_bytes(), "text/javascript; charset=utf-8")
             except OSError:
                 self._reply(500, "The local DME file inspector is missing.")
+        elif self.path.startswith(self.server.prefix + "mynbt/"):
+            try:
+                data, kind = mynbt.resource(self.path.removeprefix(self.server.prefix))
+            except (KeyError, OSError, ValueError):
+                self._reply(404, "Unavailable myNBT resource. Verify the Toolbox bundle.")
+            else:
+                self._send(200, data, kind)
         elif self.path == self.server.prefix + "licenses/AirPlay-receiver-source.zip":
             try:
                 data = bundle.read("licenses/airplay/AirPlay-receiver-source.zip")

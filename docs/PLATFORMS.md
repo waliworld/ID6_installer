@@ -2,6 +2,8 @@
 
 The wizard checks the connected unit before offering installations. A successful reading of a firmware label alone cannot establish app compatibility.
 
+**Original NBT (iDrive 4)** has its own [myNBT page catalog and checks](MYNBT.md). It uses QNX 6.5 x86 and a separate plugin directory. The table below applies to the other two platforms.
+
 | Capability | NBT Evo | EntryNav2 |
 |---|---|---|
 | Menus | Fifteen standard or full-screen iDriveDeck menus plus separate legacy HUD and mirroring options | Twelve native beta menus |

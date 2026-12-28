@@ -113,7 +113,7 @@ output{display:block;min-height:2.6rem;white-space:pre-wrap;overflow-wrap:anywhe
 .addon output{min-height:0;font-size:.86rem;margin-top:8px}
 .tag{font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mut);background:#1b2531;white-space:nowrap}
 .tag.pending{color:#ffd79a;border-color:#5a4a1f;background:#1e1708}
-#unit-tabs{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:1fr 1fr;gap:6px;
+#unit-tabs{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
   padding:12px 0;background:var(--bg)}
 #unit-tabs button{transition:filter .15s;justify-content:flex-start;text-align:left;padding:13px 16px;gap:14px;min-width:0;
   background:var(--panel);color:var(--mut);border:1px solid var(--line);border-radius:var(--r)}
@@ -132,6 +132,18 @@ section,details,button,input,select{scroll-margin-top:108px}
 #bundle-apps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:9px;list-style:none;padding:0}
 #bundle-apps li{padding:7px 0;border-bottom:1px solid var(--line);line-height:1.4}
 #bundle-apps small{display:block}
+#id4-card{background:linear-gradient(140deg,#172331,var(--panel) 65%);border-color:#344659}
+#id4-card a{color:var(--info);font-weight:650}
+#id4-card .grid{grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}
+#id4-preview{display:block;width:100%;height:auto;max-height:300px;object-fit:contain;margin:14px 0 10px;background:#060b10;border-radius:8px}
+#id4-card output{min-height:0}
+#id4-card .hint{overflow-wrap:anywhere}
+#id4-legal{margin:16px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:.8rem}
+@media(max-width:640px){
+  #unit-tabs svg{display:none}
+  #unit-tabs button{font-size:.89rem;overflow-wrap:anywhere;padding:8px 3px;justify-content:center;text-align:center}
+  #unit-tabs small{font-size:.72rem}
+}
 #mirror-card{background:linear-gradient(120deg,#112130,var(--panel));border-color:#2c4766}
 #mirror-card .eyebrow{color:var(--info)}
 #mirror-card output{min-height:0}
@@ -143,7 +155,7 @@ section,details,button,input,select{scroll-margin-top:108px}
 @media(max-width:690px){
   .steps{display:grid;grid-template-columns:repeat(3,1fr)}
   .step{justify-content:flex-start;padding:6px}
-  #unit-tabs button{padding:10px;gap:8px}
+  #unit-tabs button{padding:9px 4px;gap:5px}
 }
 @media(max-width:480px){
   body{padding:12px 12px 40px}
@@ -230,7 +242,7 @@ section,details,button,input,select{scroll-margin-top:108px}
       <circle cx="16" cy="19" r="2" fill="var(--ink)" stroke="var(--ink)"/>
     </svg>
   </div>
-  <div class="topline"><h1>iDrive Toolbox</h1><span class="badge" id="ver">v0.7.1</span></div>
+  <div class="topline"><h1>iDrive Toolbox</h1><span class="badge" id="ver">v0.8.0</span></div>
   <button type="button" id="backup-open" aria-haspopup="dialog" hidden>
     <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2"/></svg>
     Backup &amp; Restore
@@ -328,14 +340,20 @@ section,details,button,input,select{scroll-margin-top:108px}
     </svg>
     <span>EntryNav2<small>EntryEVO</small></span>
   </button>
+  <button type="button" role="tab" id="tab-nbt_id4" aria-controls="unit-panel" data-unit="nbt_id4" aria-selected="false" tabindex="-1">
+    <svg viewBox="0 0 40 30" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+      <rect x="2" y="4" width="36" height="21" rx="4"/><path d="M8 18a12 12 0 0 1 24 0M20 19l7-8"/><circle cx="20" cy="19" r="2"/>
+    </svg>
+    <span>NBT<small>iDrive 4</small></span>
+  </button>
 </nav>
 <main id="unit-panel">
 <p class="sub" id="unit-summary">Identify your head unit to check compatibility.</p>
 <nav aria-label="Jump to" id="shortcuts" hidden>
   <a href="#sec3">Identify</a>
-  <a href="#sec4">Apps</a>
+  <a href="#sec4" id="apps-link">Apps</a>
   <a href="#mirror-card" data-platform="nbt_evo">iPhone mirroring</a>
-  <a href="#sec-addons">Add-ons</a>
+  <a href="#sec-addons" id="addons-link">Add-ons</a>
   <a href="#report">Status</a>
 </nav>
 <details id="bundle-info" hidden>
@@ -350,6 +368,41 @@ section,details,button,input,select{scroll-margin-top:108px}
   <p class="hint" data-platform="nbt_evo">Save the iDrive Plus companion for separate installation on Android. Full-screen menus are a preview.</p>
   <p class="hint">Noncommercial use only. The installer checks compatibility when you identify the unit.</p>
 </details>
+<section id="id4-card" data-platform="nbt_id4" hidden>
+  <span class="eyebrow" id="id4-version">myNBT</span>
+  <h2>iDrive 4 apps</h2>
+  <p class="sub">Browse the original NBT dashboards offline. Choose a page and layout to see its preview.</p>
+  <div class="grid">
+    <label>App<select id="id4-app"></select></label>
+    <label>Layout<select id="id4-style"></select></label>
+    <label id="id4-units-label">Units<select id="id4-units">
+      <option value="automatic">Follow iDrive</option><option value="metric">Metric</option><option value="imperial">Imperial</option>
+    </select></label>
+  </div>
+  <img id="id4-preview" alt="">
+  <strong id="id4-title"></strong>
+  <p id="id4-description" class="sub"></p>
+  <p class="hint" id="id4-note"></p>
+  <div class="primary-row">
+    <a id="id4-export" download>Save layout ZIP</a>
+    <a href="mynbt/source.zip" download="myNBT-page-source.zip">Page source &amp; licenses</a>
+  </div>
+  <p class="hint">ZIP files contain release resources for review. The Toolbox installs supported pages directly from its bundle.</p>
+  <div class="callout info">
+    <strong>Original NBT only · Experimental</strong>
+    <p>Use existing authorized SSH over wired ENET. Check that REMOTE_HMI is already enabled. Leave TERMINAL_UI unchanged. A failed install can disrupt the display, camera or parking assistance.</p>
+    <a href="#sec3" id="id4-identify">Identify the head unit</a>
+  </div>
+  <div class="primary-row"><button type="button" id="id4-check" class="secondary" disabled>Check selected page</button></div>
+  <output id="id4-status" role="status" aria-live="polite"></output>
+  <div id="id4-confirm" hidden>
+    <label class="check"><input type="checkbox" id="id4-parked">The car is parked, the unit is original NBT with REMOTE_HMI enabled, and I can keep it powered.</label>
+    <button type="button" id="id4-change" disabled>Install page</button>
+  </div>
+  <p class="hint">Android Auto and CarPlay for original NBT come from a separate project. They are outside this package.</p>
+  <p class="hint" id="id4-legal">Based on myNBT-iD4-Apps by Kamil Bugla (Kammelleon), <a href="https://github.com/Kammelleon" target="_blank" rel="noopener noreferrer">https://github.com/Kammelleon</a><br>
+    <a href="https://github.com/Kammelleon/myNBT-iD4-Apps/tree/v1.3.3" target="_blank" rel="noopener noreferrer">Upstream documentation</a> · GPLv3 and PolyForm Noncommercial · No warranty</p>
+</section>
 <div class="steps" aria-hidden="true">
   <div class="step" id="st1" data-state="active"><span class="n"><span>1</span></span><span class="t">Connect</span></div>
   <div class="step" id="st2" data-platform="nbt_evo"><span class="n"><span>2</span></span><span class="t">Enable SSH</span></div>
@@ -368,7 +421,8 @@ section,details,button,input,select{scroll-margin-top:108px}
     <li>A wired <strong>ENET (OBD-to-Ethernet) cable</strong> to this computer; adapter should show a <code>169.254.x.x</code> address.</li>
     <li data-platform="entrynav2" hidden>Use an existing authorized OpenSSH connection. Confirm your panel size before choosing apps.</li>
     <li data-platform="nbt_evo">The SSH enable step is for <strong>NBT Evo <code>007.xxx</code></strong> units. <strong>Do not</strong> run the SSH step on a <code>001_05x</code> unit.</li>
-    <li>App installation requires a supported firmware and matching framework hashes. Identify checks both.</li>
+    <li data-platform="nbt_id4" hidden>Use original NBT running QNX 6.5 on x86. The selected page must pass the framework check.</li>
+    <li id="profile-hint">App installation requires a supported firmware and matching framework hashes. Identify checks both.</li>
   </ul>
   <p class="hint">This is a parked preview. Verify the installed menus on the car before relying on them.</p>
 </details>
@@ -422,7 +476,7 @@ section,details,button,input,select{scroll-margin-top:108px}
 <section id="sec3" aria-disabled="true">
   <span class="eyebrow">Step 3</span>
   <h2>Identify the unit</h2>
-  <p class="sub">Read the firmware, display and framework hashes. If SSH is already available, you can start here after entering the connection details.</p>
+  <p class="sub" id="identify-hint">Read the firmware, display and framework hashes. If SSH is already available, you can start here after entering the connection details.</p>
   <p id="ssh-key-help" class="hint" hidden>Use an SSH key or agent configured in OpenSSH. You can enter the path to an identity file below.</p>
   <div class="grid">
     <label id="ssh-password">Head unit root password <small>(blank if none)</small> <input id="Password" type="password" autocomplete="off"></label>
@@ -685,7 +739,7 @@ function initInspector(){
 }
 if(pythonBackend)initInspector();
 let local="", detected=[], fingerprint="", busy=false;
-let unit="nbt_evo", bundleInfo=null;
+let unit="nbt_evo", bundleInfo=null, pageCheck=null;
 const tabs=[...$("unit-tabs").querySelectorAll('[role="tab"]')];
 const state={mirrorReady:false, sshOn:false, identified:false, ready:false, platform:"unknown", vin:"", gateOk:false};
 
@@ -713,6 +767,9 @@ function phase(){
 function controls(){
   $("sec1").inert=busy;
   $("unit-tabs").inert=busy;
+  $("id4-card").inert=busy;
+  $("id4-check").disabled=busy || unit!=="nbt_id4" || !state.ready || state.platform!==unit || !bundleInfo;
+  $("id4-change").disabled=$("id4-check").disabled || !pageCheck || !$("id4-parked").checked;
   $("dme-open").disabled=$("backup-open").disabled=$("backup-close").disabled=busy;
   $("backup-content").inert=$("backup-tabs").inert=busy;
   $("shortcuts").inert=busy;
@@ -842,7 +899,7 @@ $("unlock").onclick=async()=>{
 };
 
 function platformOf(ver){const f=(ver||"").toUpperCase(); if(f.includes("NBTEVO_")||/\bNBT ?EVO\b/.test(f))return"nbt_evo"; if(f.includes("ENTRYEVO")||f.includes("ENTRYNAV")||f.includes("HU_ENTRY"))return"entrynav2"; return"unknown";}
-const PLATFORM_LABEL={nbt_evo:"NBT Evo (iDrive 5/6)",entrynav2:"EntryNav2 (EntryEVO)",unknown:"Not identified"};
+const PLATFORM_LABEL={nbt_id4:"Original NBT (iDrive 4)",nbt_evo:"NBT Evo (iDrive 5/6)",entrynav2:"EntryNav2 (EntryEVO)",unknown:"Not identified"};
 // This dialog never takes a restore path from an input or a downloaded archive.
 function initBackups(){
   const dialog=$("backups"), history=$("backup-history"), status=$("backup-status");
@@ -965,25 +1022,91 @@ function initBackups(){
 }
 if(pythonBackend)initBackups();
 
+function resetID4(message=""){
+  pageCheck=null;
+  $("id4-parked").checked=false;
+  $("id4-confirm").hidden=true;
+  $("id4-change").disabled=true;
+  $("id4-status").textContent=message;
+}
+function renderID4(newPage){
+  if(!bundleInfo || unit!=="nbt_id4")return;
+  const list=$("id4-app"), styles=$("id4-style");
+  if(!list.length)for(const a of bundleInfo.ID4Apps)list.add(new Option(a.name,a.id));
+  const app=bundleInfo.ID4Apps.find(a=>a.id===list.value);
+  if(newPage)styles.replaceChildren(...app.styles.map(s=>new Option(s.name,s.id)));
+  const style=app.styles.find(s=>s.id===styles.value);
+  styles.disabled=app.styles.length===1;
+  const url="mynbt/"+app.id+"/"+style.id;
+  $("id4-version").textContent="myNBT "+bundleInfo.ID4Version+" · "+bundleInfo.ID4Apps.length+" apps";
+  $("id4-title").textContent=app.name+" · "+style.name;
+  $("id4-description").textContent=app.note;
+  $("id4-preview").alt=app.name+" preview in "+style.name+" layout";
+  $("id4-preview").src=url+".png";
+  $("id4-export").href=url+".zip";
+  $("id4-export").download="myNBT-"+app.id+"-"+style.id+".zip";
+  $("id4-units-label").hidden=!app.direct;
+  $("id4-note").textContent=app.direct
+    ?"First installation and removal of matching Toolbox copies are supported. Existing pages will never be overwritten."
+    :"Inspection and export only. This page needs vehicle-specific setup or includes vehicle controls.";
+  resetID4();
+}
+$("id4-app").onchange=()=>renderID4(true);
+$("id4-style").onchange=()=>renderID4(false);
+$("id4-units").onchange=()=>resetID4();
+$("id4-parked").onchange=controls;
+async function myNBT(change){
+  if(busy || $("id4-check").disabled || (change && $("id4-change").disabled))return;
+  const body={platform:unit, Head:$("Head").value.trim(), Key:$("Key").value.trim(),
+    app:$("id4-app").value, style:$("id4-style").value, units:$("id4-units").value};
+  if(change){
+    const verb=pageCheck.Operation==="remove"?"Remove":"Install";
+    if(!confirm(verb+" "+$("id4-title").textContent+" on "+body.Head+"? Keep iDrive powered and ENET connected."))return;
+    Object.assign(body,{Check:pageCheck.Check,operation:pageCheck.Operation,parked:true,remoteHmi:true,confirmed:true});
+  }
+  resetID4(change?"Rechecking the target and page…":"Checking original NBT and the selected page…");
+  try{
+    const r=await request(change?"mynbt-change":"mynbt-check",body);
+    resetID4(r.Result);
+    if(!change && r.Ok && r.Operation){
+      pageCheck=r;
+      $("id4-confirm").hidden=false;
+      $("id4-change").textContent=r.Operation==="remove"?"Remove page":"Install page";
+    }
+    setPill(r.Ok?"ok":"warn",r.Ok?"Checked":"Check page");
+    $("status").textContent=r.Result;
+  }catch(e){resetID4(e.message);}
+  finally{controls();}
+}
+$("id4-check").onclick=()=>myNBT(false);
+$("id4-change").onclick=()=>myNBT(true);
 function renderBundle(){
   if(!bundleInfo)return;
   const entry=unit==="entrynav2";
-  const apps=entry?bundleInfo.EntryApps:[...bundleInfo.Apps,bundleInfo.Mirror];
+  const id4=unit==="nbt_id4";
+  const apps=id4?bundleInfo.ID4Apps:entry?bundleInfo.EntryApps:[...bundleInfo.Apps,bundleInfo.Mirror];
   const addons=bundleInfo.Addons.filter(a=>a.platform===unit);
-  $("bundle-label").textContent="Included apps · "+apps.length+" native menus and "+addons.length+" community add-on"+(addons.length===1?"":"s");
-  $("bundle-version").textContent="iDriveDeck "+bundleInfo.Release.replace("installer-","")+" · "+bundleInfo.Upstream.slice(0,8);
+  $("bundle-label").textContent=id4?"Included apps · "+apps.length+" myNBT pages":"Included apps · "+apps.length+" native menus and "+addons.length+" community add-on"+(addons.length===1?"":"s");
+  $("bundle-version").textContent=id4?"myNBT "+bundleInfo.ID4Version+" · Original NBT":"iDriveDeck "+bundleInfo.Release.replace("installer-","")+" · "+bundleInfo.Upstream.slice(0,8);
   $("bundle-apps").replaceChildren();
   for(const a of [...apps,...addons]){
     const li=document.createElement("li"), note=document.createElement("small");
-    li.textContent=a.name;
+    li.textContent=a.name+(id4?(a.direct?" · Installable":" · Inspect only"):"");
     note.textContent=a.note || a.version;
     li.append(note);
     $("bundle-apps").append(li);
   }
+  if(id4)renderID4(!$("id4-style").length);
   $("mirror-version").textContent="Airplay "+bundleInfo.MirrorVersion;
 }
 function applyPlatform(){
-  const p=state.platform, entry=unit==="entrynav2";
+  const p=state.platform, entry=unit==="entrynav2", id4=unit==="nbt_id4";
+  resetID4();
+  $("id4-identify").hidden=id4 && state.identified && state.ready;
+  $("sec4").hidden=$("sec-addons").hidden=$("addons-link").hidden=id4;
+  $("apps-link").href=id4?"#id4-card":"#sec4";
+  $("profile-hint").hidden=$("identify-hint").hidden=id4;
+  if(pythonBackend)$("backup-open").hidden=id4;
   const banner=$("platform-banner");
   banner.hidden=!state.identified;
   banner.textContent=p==="unknown"?"Unrecognized unit. Installation is unavailable.":
@@ -997,7 +1120,7 @@ function applyPlatform(){
     $("unit-tabs").hidden=$("shortcuts").hidden=false;
     $("unit-panel").setAttribute("role","tabpanel");
     $("unit-panel").setAttribute("aria-labelledby","tab-"+unit);
-    $("unit-summary").textContent=entry
+    $("unit-summary").textContent=id4?"Original NBT on QNX 6.5 x86. Check each page separately after identification.":entry
       ?"Native beta menus and Android Auto. Identify the unit, then select its panel size."
       :"Standard and full-screen menus, iPhone mirroring and Android Auto. Identify the unit to check compatibility.";
     $("menu-format").hidden=entry;
@@ -1006,7 +1129,7 @@ function applyPlatform(){
     $("app-mode").disabled=entry;
   }
   for(const el of document.querySelectorAll("[data-platform]"))el.hidden=el.dataset.platform!==unit;
-  $("mirror-card").hidden=!pythonBackend || entry;
+  $("mirror-card").hidden=!pythonBackend || entry || id4;
   $("mirror-confirm").hidden=!state.mirrorReady;
   $("mirror-state").textContent=state.mirrorReady?"Reference unit and display matched. Confirm both requirements below.":
     (state.identified?"Unavailable on this configuration. ":"Identify your unit first. ")+"Requires NBT Evo V20153I, a detected 1280 × 480 display and wireless CarPlay.";
@@ -1092,14 +1215,15 @@ async function vehicle(action){
       $("idcard").hidden=!state.identified; $("id-fw").textContent=r.Version||"—"; $("id-disp").textContent=r.Display||"—";
       $("id-gauge").textContent=state.ready?"supported ✓":"not a supported build";
       const detectedPlatform=r.Platform||platformOf(r.Version);
-      const platform=state.identified && ["nbt_evo","entrynav2"].includes(detectedPlatform)?detectedPlatform:"unknown";
+      const platform=state.identified && ["nbt_evo","entrynav2","nbt_id4"].includes(detectedPlatform)?detectedPlatform:"unknown";
       if(platform!=="unknown" && pythonBackend)unit=platform;
       state.mirrorReady=state.ready && platform==="nbt_evo" && r.MirrorReady===true;
       if(platform==="unknown" && pythonBackend)state.ready=false;
-      if(platform==="entrynav2")state.sshOn=false;
+      if(platform!=="nbt_evo")state.sshOn=false;
+      if(platform==="nbt_id4")$("id-gauge").textContent="Check each page in iDrive 4 apps";
       if(state.platform!==platform){state.gateOk=false;$("gate-result").hidden=true;}
       state.platform=platform; showCarplay(); applyPlatform();
-      if(pythonBackend && state.identified && platform!=="unknown"){
+      if(pythonBackend && state.identified && ["nbt_evo","entrynav2"].includes(platform)){
         await loadMenus(true);
         await loadAddons();
       }
